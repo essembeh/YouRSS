@@ -4,17 +4,22 @@
 
 > A minimal Youtube RSS feed viewer for your browser: the latest videos of the channels you chose, on one page. No account, no registration, no ads, no recommendations, no tracking.
 
-![YouRSS on desktop and on mobile: the same channel, opened inside its folder (neon theme)](./images/yourss_hero.png)
+![YouRSS on desktop and on mobile: a folder and its latest videos (neon theme)](./images/yourss_hero.png)
 
 <details>
 <summary>More screenshots</summary>
 
-| The player takes the whole row | A channel, opened inside its folder |
+| The home page, on a first visit | The player takes the whole row |
 | --- | --- |
-| ![Player](./images/yourss_player.png) | ![Channel view](./images/yourss_channel.png) |
+| ![Home page](./images/yourss_home.png) | ![Player](./images/yourss_player.png) |
+| **A channel, opened inside its folder** | **The menu of your page** |
+| ![Channel view](./images/yourss_channel.png) | ![Menu](./images/yourss_menu.png) |
+| **Export: an address, a QR code or a file** | **The folders of a user, added to your page** |
+| ![Export](./images/yourss_export.png) | ![Add to my page](./images/yourss_user.png) |
 
 <p align="center">
   <img src="./images/yourss_mobile_menu.png" alt="YouRSS on mobile: the folders and their channels" width="30%">
+  <img src="./images/yourss_mobile_export.png" alt="YouRSS on mobile: the QR code of the page" width="30%">
   <img src="./images/yourss_mobile_settings.png" alt="YouRSS on mobile: the settings" width="30%">
 </p>
 
@@ -30,19 +35,33 @@
 
 ### 🧱 Build your own page
 
-No account: your subscriptions are the address of your page.
+No account: your page is kept by your browser.
 
-| 1. Start from the home page | 2. Your page is created | 3. Add the rest, then bookmark |
+- the home page is your page: it starts with a *Homepage* folder, add your first channel there or start from the demo
+- sort your channels and playlists into folders: create, rename, move and delete them from the sidebar
+- a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address. Several at once, separated by commas or spaces
+
+A click on *YouRSS*, at the top of the sidebar (the avatar on a phone), opens the menu of your page: export, import, settings and shortcuts.
+
+### 💾 Save it, take it elsewhere
+
+Your page only lives in your browser: *Export* is its backup, and the way to another device.
+
+| | To share | To keep |
 | --- | --- | --- |
-| ![The home page offers three ways to start](./images/yourss_home.png) | ![The page just created](./images/yourss_welcome.png) | ![Adding a channel or a playlist](./images/yourss_add.png) |
+| **Address** | open it on another device | bookmark it, or add it to the home screen of a phone |
+| **QR code** | scan it with another phone | save its image (long press or right click), handy in the gallery of a phone |
+| **JSON file** | send it | the only one without a size limit: a big page does not fit in a QR code |
 
-- the home page offers three ways to start: a demo page, ready to edit, a blank page made from your first channel, or the last page opened in this browser
-- then the **+** next to *Subscriptions* adds the others
-- a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address
-- a subscription is removed from the sidebar
-- each change gives a new address, made of ids only (example https://yourss.domain.tld/UCVooVnzQxPSTXTMzSi1s6uw,PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk): bookmark it, share it, open it on another device. Nothing is stored on the server
+- *Import a file* takes the JSON file or the image of the QR code, and replaces your folders after asking. Your settings and the videos you watched stay
+- each of them is a copy of your page at that moment: export it again after a change, a dot on the menu reminds you
+- the image of a QR code is read by your browser, and your folders are never sent with the address
 
-The administrator of an instance can also declare *users*, who hold *pages*, named lists of channels and playlists shown as folders (`/u/<user>/<page>`) and optionally published under a short name (`/p/<name>`), and can turn custom pages off.
+### 👥 Pages shared by the instance
+
+The administrator of an instance can declare *users*, whose *pages* are named lists of channels and playlists, behind a password or not. They look like your own page, at `/u/<user>`, and follow the changes of the administrator.
+
+*Add to my page*, in their menu, copies their folders to yours: nothing of yours is removed, a folder of the same name gets what it misses. The copy is then yours to edit, and no longer follows the original.
 
 ### 📰 One page for all your subscriptions
 
@@ -94,9 +113,9 @@ Youtube publishes an RSS feed for every channel. RSS is an open and stable way t
 
 *YouRSS* is a small RSS client for the browser, nothing more:
 
-- **no account**: the channels you follow are in the *URL*, a page can be bookmarked and shared as is
+- **no account**: the channels you follow stay in your browser, you share them when you want to
 - **nothing but the content you chose**: no ads, no suggested videos
-- **nothing kept on the server**: no database, no session, no cookie; your settings and the videos you watched stay in your browser
+- **nothing kept on the server**: no database, no session, and no cookie but the login of a *user* behind a password; your settings and the videos you watched stay in your browser
 - **straight from Youtube**: thumbnails, avatars and the player are loaded by your browser, the server never relays them
 
 # 📦 Install
@@ -157,8 +176,8 @@ Then visit [http://localhost:8000/](http://localhost:8000/)
 
 | VARIABLE | DEFAULT | HELM VALUE | DESCRIPTION |
 |----------|---------|------------|-------------|
-| YOURSS_CUSTOM_PAGES_ENABLED | `True` | `yourss.customPagesEnabled` | Let visitors build their own page by putting channels in its URL. If set to `false`, the home page and the multi channel pages show an error (`403`), and only the *user* pages remain |
-| YOURSS_MAX_PAGE_ITEMS | `12` | `yourss.maxPageItems` | How many channels and playlists the address of a custom page may hold. A longer address is refused (`422`) before anything is asked to Youtube. Configured pages are not limited |
+| YOURSS_CUSTOM_PAGES_ENABLED | `True` | `yourss.customPagesEnabled` | Let visitors build their own page, kept in their browser. If set to `false`, the home page shows an error (`403`), and only the *users* remain |
+| YOURSS_MAX_PAGE_ITEMS | `20` | `yourss.maxPageItems` | How many channels and playlists a folder of the page of a visitor may hold. The pages of the *users* are not limited |
 | YOURSS_API_DOCS_ENABLED | `False` | `yourss.apiDocsEnabled` | If set to `true`, the generated API documentation is served at `/docs`, `/redoc` and `/openapi.json`. Meant for development: it is off in the docker image and in the Helm chart |
 | YOURSS_USERS_FILE |  | `yourss.users` | The users of the instance and their pages, in a YAML file (the Helm chart builds it from the values and stores it in a *Secret*) |
 | YOURSS_CACHE_ENABLED | `False` | `yourss.cacheEnabled` | Keep the RSS feeds and the channel metadata (name, avatar) on disk. A feed younger than `YOURSS_CACHE_RSS_TTL` is served without asking Youtube, and when the fetch fails (Youtube's daily transient `404` windows, errors, timeouts) a feed younger than `YOURSS_CACHE_RSS_FALLBACK_TTL` is served instead of the error. Off by default: nothing is cached, every page load fetches its feeds and scrapes a page per channel |
@@ -169,23 +188,18 @@ Then visit [http://localhost:8000/](http://localhost:8000/)
 | YOURSS_LOGIN_TTL | `P90D` | `yourss.loginTtl` | How long a browser stays logged in to a user behind a password once its form is filled (ISO-8601 duration or seconds). Behind a TLS proxy, the cookie is `Secure` only when the proxy sends `X-Forwarded-Proto` |
 | YOURSS_WARMUP_ENABLED | `False` | `yourss.warmupEnabled` | With the cache on, refresh the feeds of every configured page (but those with `warmup: false`) in the background: a first round at startup, then one every `YOURSS_CACHE_RSS_TTL` minus a minute, so that a visitor always finds fresh feeds, Youtube's bad hours included (the fallback cache). It asks Youtube whether anyone visits or not. Each process refreshes its own cache: run one worker per cache |
 
-> Note: in the users file, a channel is a *channel_id* (24 characters, like `UCa_Dlwrwv3ktrhCy91HpVRw`) or a handle (like `@JonnyGiger`), and a playlist is its id (`PL…`). The address of a page only holds ids.
+> Note: in the users file, a channel is a *channel_id* (24 characters, like `UCa_Dlwrwv3ktrhCy91HpVRw`) or a handle (like `@JonnyGiger`), and a playlist is its id (`PL…`).
 
 See [`.env`](./.env) for example.
 
 ## 👤 Configure users and pages
 
 A *user* holds *pages*, named lists of channels and playlists, which become its folders:
-`http://my-yourss-instance/u/alice/fun`. The sidebar lists the folders, one open at a time, each with its own Home;
+`http://my-yourss-instance/u/alice?f=fun`. The sidebar lists the folders, one open at a time, each with its own Home;
 `http://my-yourss-instance/u/alice` opens the last folder visited in this browser. A user can be protected by a *password* (plain text or argon2 hash): its pages answer a login
 form, which keeps the browser logged in for `YOURSS_LOGIN_TTL` with a signed cookie (it works in a web app added to the
 iOS home screen, where HTTP Basic does not), and HTTP Basic credentials (`curl -u`) are still accepted. Changing the
 password logs out every browser.
-
-A page can be *published* under a name, at its own address, easier to type and to remember than an address full
-of ids: `http://my-yourss-instance/p/fun` instead of
-`http://my-yourss-instance/UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA`. A public page is readable by anyone,
-even when its user is behind a password; published names are unique across the instance.
 
 To configure them:
 - set `YOURSS_USERS_FILE` and point to a *YAML* file where you'll declare your *users* and their *pages*
@@ -193,10 +207,9 @@ To configure them:
 
 ```yaml
 users:
-  - name: alice              # letters, digits, - and _, 32 characters at most: /u/alice/fun, /u/alice/cards
+  - name: alice              # letters, digits, - and _, 32 characters at most: /u/alice?f=fun, /u/alice?f=cards
     pages:
       - name: fun
-        publish: fun         # optional, also published at /p/fun
         channels:
           - "@ben-j"
           - "@JonnyGiger"
@@ -206,31 +219,53 @@ users:
           - UCQsmxaMzYr76Yd1iqMEq8TA
 ```
 
-> Migrating from 0.83.0: the top level `pages` are gone, a page now lives in the user listing it, with its `channels`; the
-> `label` is gone, the name is what the sidebar shows. A page held by several users is copied into each one; a page that had its own address (no `visible: false`) gets a
-> `publish` name in one of them, its former name to keep `/p/<name>` working.
+### Migrating from 0.83
+
+- the home page is now the page of the visitor. The pages made of ids (`/UC…,PL…`) are gone: paste the ids of their address in the *Add* field of a folder
+- the published pages (`/p/<name>`) are gone: `publish` is still accepted in the users file, and ignored
+- a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` is gone
+- `YOURSS_MAX_PAGE_ITEMS` now limits a folder instead of a page, `20` by default instead of `12`
 
 ## 🚫 Disable custom pages
 
-By default any visitor can build a page by putting channels in its URL, and the home page explains how.
-The administrator of an instance can turn this off, for example to keep the instance for the *user* pages declared in the configuration:
+By default the home page lets any visitor build a page, kept in their browser.
+The administrator of an instance can turn this off, for example to keep the instance for the *users* declared in the configuration:
 
 - set `YOURSS_CUSTOM_PAGES_ENABLED=false`, or `yourss.customPagesEnabled: false` in the Helm values
-- the home page and the multi channel pages (`/UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA`) then show an error (`403`), and channels can no longer be added
-- the configured pages (`/p/<name>`) and users (`/u/<name>`) keep working
+- the home page then shows an error (`403`), and channels can no longer be added
+- the configured users (`/u/<name>`) keep working
 
 > Note: this does not make the instance private, the routes which feed the pages (`/htmx/...`) still answer for any channel.
 
 # 📖 Usage
 
-- the home page `http://yourss.local/` explains how to build your own page: open the demo page, or add your first channel
-- you can browse a single channel with: `http://yourss.local/UCVooVnzQxPSTXTMzSi1s6uw`
-- you can browse multiple channels and playlists in a single page, their ids separated by commas: `http://yourss.local/UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA`
-- an address only holds ids: to add a channel by its handle (`@jonnygiger`) or its address, use the add form, which resolves it
-- click a channel in the sidebar of a page to browse its homepage (recent videos, videos, shorts, streams)
-- if you defined some *pages*, for example `fun`, the page can be accessed at `http://yourss.local/p/fun`, and a folder of a *user* at `http://yourss.local/u/alice/fun`
+| Address | What it shows |
+| --- | --- |
+| `http://yourss.local/` | your page, on the last folder you opened |
+| `http://yourss.local/?f=Homepage` | one of your folders, in this browser only: use *Export* to share your page |
+| `http://yourss.local/u/alice` | the page of the user *alice*, on the last folder you opened |
+| `http://yourss.local/u/alice?f=fun` | one of its folders |
+| any of them, then `&c=UC…` or `&p=PL…` | a channel or a playlist, opened inside the folder |
+| any of them, then `?listen` or `&listen` | the same, in the *Listen* mode |
 
 > Note: replace `yourss.local` with the URL of your *YouRSS* instance.
+
+# 🛠️ Development
+
+[uv](https://docs.astral.sh/uv/) holds the Python tooling, [Nix](https://nixos.org/download/) the rest (`shell.nix`, loaded by [direnv](https://direnv.net/) with the `.envrc`), and [just](https://just.systems/) runs the commands:
+
+- `just run`: the application, with hot reload
+- `just check`: every linter, `just check-python` (ruff, mypy) then `just check-web` (oxlint, djlint, which need Nix)
+- `just test`: the test suite, without network
+
+# 🧩 Bundled libraries
+
+Two JavaScript libraries are served by the instance, so that nothing is loaded from a third party:
+
+| Library | Version | License | Used for |
+| --- | --- | --- | --- |
+| [htmx](https://github.com/bigskysoftware/htmx) | 2.0.11 | 0BSD | the dynamic parts of the pages |
+| [qr](https://github.com/paulmillr/qr), by Paul Miller | 0.7.2 | [MIT](./src/yourss/static/qr-0.7.2/LICENSE-MIT) or Apache-2.0 | making and reading the QR code of a page, only loaded for that |
 
 # 🔗 External links
 

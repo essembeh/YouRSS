@@ -1,0 +1,16 @@
+{% from "partials/macros.jinja-html" import dialog_head %}
+{# Creates a folder of the page of the visitor, or renames the one it was opened for #}
+<dialog id="yourss-folder-dialog" class="yourss-settings">
+  <div class="yourss-settings-box">
+    {{ dialog_head("New folder") }}
+    <form class="yourss-add-form yourss-folder-form" autocomplete="off">
+      <label class="yourss-search yourss-add-field">
+        <svg><use href="#i-folder" /></svg>
+        <input name="name" type="text" required placeholder="Folder name" aria-label="Folder name" spellcheck="false" />
+      </label>
+      <button type="submit" class="yourss-btn yourss-add-submit">Create</button>
+      <p class="yourss-add-error" role="alert" hidden></p>
+    </form>
+    <p class="yourss-settings-note">32 characters at most, spaces and emojis included.</p>
+  </div>
+</dialog>

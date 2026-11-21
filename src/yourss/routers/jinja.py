@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlsplit
 
 import arrow
 from fastapi import Request
@@ -10,14 +10,10 @@ from starlette.templating import Jinja2Templates, _TemplateResponse
 
 from .. import __version__
 from ..settings import current_config, static_folder, templates_folder
-from .utils import age_text
+from .utils import age_text, folder_address
 
 
-def date_humanize(date: datetime | str | None) -> str:
-    if date is None:
-        return ""
-    if isinstance(date, str):
-        return date
+def date_humanize(date: datetime) -> str:
     return arrow.get(date).humanize()
 
 
@@ -33,16 +29,18 @@ jinja_env = Environment(loader=FileSystemLoader(templates_folder), autoescape=Tr
 jinja_env.filters["date_humanize"] = date_humanize
 jinja_env.filters["age_text"] = age_text
 jinja_env.globals["static_url"] = static_url
+jinja_env.globals["folder_address"] = folder_address
 
 jinja = Jinja2Templates(env=jinja_env)
 
 
 def link_prefix(request: Request) -> str:
-    """Start of a link to a channel of the page (`<prefix>c=<id>`): its path, which htmx names for a fragment."""
-    current = request.headers.get("hx-current-url")
-    path = urlparse(current).path if current else request.url.path
+    """Start of a link to a channel of the page (`<prefix>c=<id>`): its path and folder, which htmx names."""
+    current = urlsplit(request.headers.get("hx-current-url") or str(request.url))
     # Only a local path may end in a link
-    return f"{path}?" if path.startswith("/") and not path.startswith("//") else "/?"
+    path = current.path if current.path.startswith("/") and not current.path.startswith("//") else "/"
+    folder = parse_qs(current.query).get("f")
+    return f"{folder_address(path, folder[-1])}&" if folder else f"{path}?"
 
 
 def template_page(
@@ -60,3 +58,21 @@ def template_page(
         | {k: v for k, v in kwargs.items() if v is not None},
         status_code=status_code,
     )
+
+
+def error_page(
+    request: Request, status_code: int, title: str, message: str, *, home_link: bool = False
+) -> _TemplateResponse:
+    return template_page(
+        request,
+        "pages/error.jinja-html",
+        status_code=status_code,
+        title=title,
+        message=message,
+        home_link=home_link or None,
+    )
+
+
+def is_htmx(request: Request) -> bool:
+    """A fragment is asked, not a page."""
+    return request.headers.get("hx-request") == "true"

@@ -1,25 +1,22 @@
 from html import escape
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, Header, HTTPException, Path, Query, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from loguru import logger
-from pydantic import ValidationError
 from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.status import (
     HTTP_303_SEE_OTHER,
     HTTP_401_UNAUTHORIZED,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
-    HTTP_422_UNPROCESSABLE_CONTENT,
 )
 
-from ..async_utils import async_fetch
-from ..schema import Page, User
+from ..async_utils import UserConfig, async_fetch, resolve_folders
+from ..schema import User
 from ..security import (
     LOGIN_COOKIE,
     UnknownUser,
-    find_page,
     find_user,
     get_auth_user,
     login_token,
@@ -27,30 +24,31 @@ from ..security import (
 )
 from ..settings import current_config, static_folder
 from ..youtube import YoutubeApi
-from .jinja import template_page
-from .schema import SUBSCRIPTIONS, SUBSCRIPTIONS_PATTERN, TOO_MANY, ChannelId
-from .utils import canonical_names, folder_link_prefix, page_context
+from .jinja import error_page, is_htmx, template_page
+from .schema import ChannelId
+from .utils import folder_address, page_context
 
 router = APIRouter()
 
 
-def custom_pages_disabled(request: Request) -> HTMLResponse:
-    """Error page of the home and of the multi channel pages when the administrator forbids them."""
+@router.get("/", response_class=HTMLResponse)
+async def home(request: Request) -> HTMLResponse:
+    """The page of the visitor: an empty shell, its folders live in the browser (docs/specs/landing-page.md)."""
+    if not current_config.custom_pages_enabled:
+        return error_page(
+            request,
+            HTTP_403_FORBIDDEN,
+            "Custom pages are disabled",
+            "The administrator of this instance does not let visitors build their own page.",
+        )
     return template_page(
         request,
-        "pages/error.jinja-html",
-        status_code=HTTP_403_FORBIDDEN,
-        title="Custom pages are disabled",
-        message="The administrator of this instance does not let visitors build their own page.",
+        "pages/home.jinja-html",
+        title="Home",
+        home_path="/",
+        folders=[],
+        own_page=True,
     )
-
-
-@router.get("/", response_class=HTMLResponse)
-async def root(request: Request) -> HTMLResponse:
-    if not current_config.custom_pages_enabled:
-        return custom_pages_disabled(request)
-    # The home page is the tutorial: an editable page without any channel yet
-    return template_page(request, "pages/home.jinja-html", title="Home", page_names=[])
 
 
 @router.get("/watch", response_class=RedirectResponse)
@@ -111,30 +109,6 @@ async def robots() -> PlainTextResponse:
     return PlainTextResponse("User-agent: *\nDisallow: /\n", headers={"Cache-Control": "public, max-age=86400"})
 
 
-@router.get("/p/{page}", response_class=HTMLResponse)
-async def page_of_the_file(request: Request, found: Page | None = Depends(find_page)) -> HTMLResponse:
-    """A page of the users file, flat (docs/specs/pages-users.md §7); unpublished or unknown, it does not exist."""
-    if found is None:
-        return template_page(
-            request,
-            "pages/error.jinja-html",
-            status_code=HTTP_404_NOT_FOUND,
-            title="This page does not exist",
-            message="No page of this instance has this address.",
-            home_link=True,
-        )
-    statuses = await async_fetch(found.channels, api=YoutubeApi())
-    names = canonical_names(statuses)
-    return template_page(
-        request,
-        "pages/view.jinja-html",
-        title=f"/p/{found.publish}",
-        **page_context(statuses),
-        # A page is read-only: it only offers its multi channel copy
-        copy_url="/" + ",".join(names) if current_config.custom_pages_enabled else None,
-    )
-
-
 def login_page(request: Request, user: User, *, error: bool = False) -> HTMLResponse:
     """The login form of a protected user, with a 401 and no Basic challenge (docs/specs/login.md §1)."""
     return template_page(
@@ -149,7 +123,6 @@ def login_page(request: Request, user: User, *, error: bool = False) -> HTMLResp
 
 
 @router.post("/u/{username}", response_model=None)
-@router.post("/u/{username}/{page}", response_model=None)
 async def user_login(
     request: Request,
     user: User | None = Depends(find_user),
@@ -159,12 +132,8 @@ async def user_login(
     """The login form posts to the page it protects, the answer goes back to it (docs/specs/login.md §2, §7)."""
     # Set by the browser, a page cannot forge it: no login or logout from another site (#10); absent, it passes
     if request.headers.get("sec-fetch-site") == "cross-site":
-        return template_page(
-            request,
-            "pages/error.jinja-html",
-            status_code=HTTP_403_FORBIDDEN,
-            title="Cross-site form refused",
-            message="This form can only be sent from this instance.",
+        return error_page(
+            request, HTTP_403_FORBIDDEN, "Cross-site form refused", "This form can only be sent from this instance."
         )
     if user is None:
         raise UnknownUser()
@@ -192,113 +161,54 @@ async def user_login(
 
 
 @router.get("/u/{username}", response_class=HTMLResponse)
-async def user_tree(request: Request, user: User = Depends(get_auth_user)) -> HTMLResponse:
-    """The folders of a user, none open: the script opens the last one shown, else the first (§6)."""
-    return template_page(
-        request,
-        "pages/view.jinja-html",
-        title=f"/u/{user.name}",
-        user_name=user.name,
-        folders=user.pages,
-        protected=user.password is not None,
-    )
-
-
-@router.get("/u/{username}/{page}", response_class=HTMLResponse)
-async def user_folder(
+async def user_page(
     request: Request,
-    page: str,
     user: User = Depends(get_auth_user),
-    hx_request: Annotated[str | None, Header()] = None,
+    name: Annotated[str, Query(alias="f", description="The folder to open")] = "",
 ) -> HTMLResponse:
-    """A folder of a user: the page, or with the header htmx sends its fragment (§3), public or not."""
-    folder = user.page(page)
+    """The folders of a user. `f` names the open one: the page, or with the header htmx sends its fragment; without it
+    the script opens the last one shown, else the first (docs/specs/landing-page.md §2)."""
+    tree: dict[str, Any] = {
+        "title": f"/u/{user.name}",
+        "user_name": user.name,
+        "folders": user.pages,
+        "protected": user.password is not None,
+        "custom_pages": current_config.custom_pages_enabled or None,
+    }
+    if name == "":
+        return template_page(request, "pages/view.jinja-html", **tree)
+    folder = user.page(name)
     if folder is None:
-        if hx_request == "true":
+        if is_htmx(request):
             raise HTTPException(HTTP_404_NOT_FOUND)
-        return template_page(
-            request,
-            "pages/error.jinja-html",
-            status_code=HTTP_404_NOT_FOUND,
-            title="This folder does not exist",
-            message=f"The user /u/{user.name} has no such folder.",
-            home_link=True,
-        )
+        message = f"The user /u/{user.name} has no such folder."
+        return error_page(request, HTTP_404_NOT_FOUND, "This folder does not exist", message, home_link=True)
     statuses = await async_fetch(folder.channels, api=YoutubeApi())
     return template_page(
         request,
-        "partials/folder.jinja-html" if hx_request == "true" else "pages/view.jinja-html",
-        title=f"/u/{user.name}",
-        link_prefix=folder_link_prefix(user.name, folder.name),
-        user_name=user.name,
-        folders=user.pages,
-        protected=user.password is not None,
+        "partials/folder.jinja-html" if is_htmx(request) else "pages/view.jinja-html",
+        link_prefix=f"{folder_address(f'/u/{user.name}', folder.name)}&",
         folder=folder,
+        **tree,
         **page_context(statuses),
     )
 
 
-@router.get("/{subscriptions}", response_class=HTMLResponse)
-async def page(
-    request: Request,
-    subscriptions: Annotated[
-        str,
-        # Documented here, enforced below by the `Subscriptions` type so that a refusal is an HTML page
-        Path(
-            description=(
-                "Channel ids and playlist ids, separated by commas. "
-                f"At most {current_config.max_page_items} of them (YOURSS_MAX_PAGE_ITEMS)."
-            ),
-            examples=["UCVooVnzQxPSTXTMzSi1s6uw,PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"],
-            json_schema_extra={"pattern": SUBSCRIPTIONS_PATTERN},
-        ),
-    ],
-) -> HTMLResponse:
-    # Split and checked by the type, before anything is asked to Youtube; an unknown path is a 404 even when disabled
-    try:
-        ids = SUBSCRIPTIONS.validate_python(subscriptions)
-    except ValidationError as error:
-        too_many = any(detail["type"] == TOO_MANY for detail in error.errors())
-        if too_many and not current_config.custom_pages_enabled:
-            return custom_pages_disabled(request)
-        if too_many:
-            return template_page(
-                request,
-                "pages/error.jinja-html",
-                status_code=HTTP_422_UNPROCESSABLE_CONTENT,
-                title="Too many subscriptions",
-                message=f"A page of this instance holds at most {current_config.max_page_items} items.",
-                home_link=True,
-            )
-        if not current_config.custom_pages_enabled:
-            # No hint towards the home page: it is refused too
-            return template_page(
-                request,
-                "pages/error.jinja-html",
-                status_code=HTTP_404_NOT_FOUND,
-                title="This page does not exist",
-                message="No page of this instance has this address.",
-            )
-        return template_page(
-            request,
-            "pages/error.jinja-html",
-            status_code=HTTP_404_NOT_FOUND,
-            title="This page does not exist",
-            message=(
-                "The address of a page holds channel ids and playlist ids, separated by commas. "
-                "To add a channel by its handle or its address, use the form of the home page."
-            ),
-            home_link=True,
-        )
+@router.get("/u/{username}/config")
+async def user_config(user: User = Depends(get_auth_user)) -> UserConfig:
+    """The folders of a user as a page of a visitor holds them, to be added to it (docs/specs/landing-page.md §6).
+    Under the path of the user, which its login cookie is bound to."""
     if not current_config.custom_pages_enabled:
-        return custom_pages_disabled(request)
-    statuses = await async_fetch(ids, api=YoutubeApi())
-    context = page_context(statuses)
-    return template_page(
+        raise HTTPException(HTTP_403_FORBIDDEN)
+    return await resolve_folders(user.pages, YoutubeApi())
+
+
+async def not_found(request: Request) -> HTMLResponse:
+    """What no route answers (default of the router); nothing of the address is echoed."""
+    return error_page(
         request,
-        "pages/view.jinja-html",
-        title=f"{len(ids)} subscription{'s' if len(ids) > 1 else ''}",
-        title_sep=", ",
-        **context,
-        page_names=ids,
+        HTTP_404_NOT_FOUND,
+        "This page does not exist",
+        "No page of this instance has this address.",
+        home_link=current_config.custom_pages_enabled,
     )

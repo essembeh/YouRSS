@@ -1,3 +1,4 @@
+{% from "partials/macros.jinja-html" import tab as tab_button %}
 <section class="yourss-hero" data-channel-page="{{ playlist.playlist_id }}">
   <span class="yourss-avatar yourss-avatar-none yourss-hero-avatar" aria-hidden="true"><svg><use href="#i-list" /></svg></span>
   <div class="yourss-hero-info">
@@ -11,8 +12,8 @@
 
 <div class="yourss-tabs-bar">
   <div class="yourss-tabs" role="tablist">
-    <button type="button" class="yourss-tab{% if tab != 'all' %} active{% endif %}" role="tab" data-action="tab" title="The latest videos, from the RSS feed" hx-get="/htmx/playlist/{{ playlist.playlist_id }}/recent" hx-target="#tab-content" hx-indicator="#tab-content" hx-sync="#tab-content:replace">Recent</button>
-    <button type="button" class="yourss-tab{% if tab == 'all' %} active{% endif %}" role="tab" data-action="tab" title="Every video of the playlist, in its order" hx-get="/htmx/playlist/{{ playlist.playlist_id }}/all" hx-target="#tab-content" hx-indicator="#tab-content" hx-sync="#tab-content:replace">All</button>
+    {{ tab_button("Recent", "/htmx/playlist/" ~ playlist.playlist_id ~ "/recent", tab != "all", "The latest videos, from the RSS feed") }}
+    {{ tab_button("All", "/htmx/playlist/" ~ playlist.playlist_id ~ "/all", tab == "all", "Every video of the playlist, in its order") }}
   </div>
 </div>
 

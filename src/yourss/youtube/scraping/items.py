@@ -14,8 +14,8 @@ from .errors import ScrapingError
 from .walk import find_key, iter_key
 
 
-def simple_url(url: str) -> str:
-    return url.split("?", 1)[0]
+def simple_url(url: str | None) -> str | None:
+    return url.split("?", 1)[0] if url else None
 
 
 def _is_view_count_part(part: dict[str, Any]) -> bool:
@@ -156,7 +156,7 @@ class LockupVideoParser(ItemParser):
             "published_text": _published_from_metadata_rows(rows),
             "views_text": _views_from_metadata_rows(rows),
             "duration_text": _duration_from_badges(node.get("contentImage")),
-            "thumbnail": simple_url(thumbnail) if thumbnail else None,
+            "thumbnail": simple_url(thumbnail),
         }
 
 
@@ -210,7 +210,7 @@ class LegacyVideoParser(ItemParser):
             "published_text": glom(node, self._PUBLISHED),
             "views_text": glom(node, self._VIEWS),
             "duration_text": glom(node, self._DURATION),
-            "thumbnail": simple_url(thumbnail) if thumbnail else None,
+            "thumbnail": simple_url(thumbnail),
         }
 
 
@@ -245,7 +245,7 @@ class ShortsLockupParser(ItemParser):
             "title": glom(node, self._TITLE) or "",
             # Shorts carry no publish date, only a view count.
             "views_text": glom(node, self._SUBTITLE),
-            "thumbnail": simple_url(thumbnail) if thumbnail else None,
+            "thumbnail": simple_url(thumbnail),
             "short": True,
         }
 
@@ -268,7 +268,7 @@ class LegacyShortsParser(ItemParser):
             "video_id": video_id,
             "title": _nested_text(content, "primaryText") or "",
             "views_text": _nested_text(content, "secondaryText"),
-            "thumbnail": simple_url(thumbnail) if thumbnail else None,
+            "thumbnail": simple_url(thumbnail),
             "short": True,
         }
 

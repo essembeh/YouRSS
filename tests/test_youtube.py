@@ -82,7 +82,7 @@ async def test_channel_page(name: str) -> None:
     assert page.channel.avatar is not None
     assert page.selected_tab is None
     # This channel publishes videos, shorts and playlists, but no live stream
-    assert page.tabs == ["videos", "shorts", "playlists"]
+    assert page.channel.tabs == ("videos", "shorts", "playlists")
 
 
 async def test_channel_cached(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
@@ -101,12 +101,11 @@ async def test_channel_cached(monkeypatch: MonkeyPatch, tmp_path: Path) -> None:
 async def test_scrap_videos() -> None:
     api = YoutubeApi()
 
-    page_iterator = api.iter_videos(CHANNEL)
-    page1 = await anext(page_iterator)
-    assert len(page1) == 30
-    page2 = await anext(page_iterator)
-    assert len(page2) > 10
-    assert page1 != page2
+    page1 = (await api.get_channel_page(CHANNEL, "videos")).videos()
+    assert len(page1.videos) == 30 and page1.continuation is not None
+    page2 = await api.get_more_videos(page1.continuation)
+    assert len(page2.videos) > 10
+    assert page1.videos != page2.videos
 
 
 async def test_scrap_videos_fields() -> None:
@@ -166,15 +165,7 @@ async def test_scrap_missing_tab() -> None:
     # Youtube serves the channel home when the tab does not exist
     page = await api.get_channel_page(CHANNEL, "streams")
     assert page.selected_tab is None
-    assert "streams" not in page.tabs
-
-
-def test_date_humanize_handles_none() -> None:
-    # A missing publish date must render as empty, never crash the template.
-    from yourss.routers.jinja import date_humanize
-
-    assert date_humanize(None) == ""
-    assert date_humanize("4 weeks ago") == "4 weeks ago"
+    assert "streams" not in (page.channel.tabs or ())
 
 
 def test_parser_empty_payload_returns_empty() -> None:
@@ -400,7 +391,7 @@ async def test_playlist_videos_next_pages() -> None:
 
 async def test_playlists_tab() -> None:
     page = await YoutubeApi().get_channel_page(CHANNEL, "playlists")
-    assert "playlists" in page.tabs
+    assert "playlists" in (page.channel.tabs or ())
     cards = page.playlists()
     assert cards.playlists and all(card.playlist_id.startswith(("PL", "FL")) for card in cards.playlists)
     assert all(card.title and card.thumbnail and card.count_text for card in cards.playlists)

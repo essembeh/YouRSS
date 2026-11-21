@@ -57,6 +57,11 @@ export function captureFeed() {
   }
 }
 
+function showCount(badge, count) {
+  badge.textContent = count
+  badge.hidden = count === 0
+}
+
 export function applyWatched() {
   const map = readWatched()
   $$(".yourss-video[data-video-id]").forEach((el) => el.classList.toggle("is-watched", el.dataset.videoId in map))
@@ -67,10 +72,6 @@ export function applyWatched() {
       counts[item.channel] = (counts[item.channel] || 0) + 1
       counts["*"] += 1
     }
-  }
-  const showCount = (badge, count) => {
-    badge.textContent = count
-    badge.hidden = count === 0
   }
   $$(".yourss-count[data-channel-id]").forEach((badge) => {
     const folder = badge.closest(".yourss-folder")

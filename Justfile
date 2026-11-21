@@ -3,11 +3,19 @@
 default:
     @just --list
 
+# Every linter
+check: check-python check-web
+
 # Lint, format and typing — like the CI job python-check
-check:
+check-python:
     uv run ruff format --check src tests
     uv run ruff check src tests
     uv run mypy src tests
+
+# JavaScript and templates, with the tools of shell.nix — like the CI job web-check
+check-web:
+    nix-shell --run "oxlint --deny-warnings src/yourss/static"
+    nix-shell --run "djlint --lint src/yourss/templates"
 
 # Unit tests + coverage in the console — like the CI job python-test
 test pytest_args="":

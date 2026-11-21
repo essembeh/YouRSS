@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypedDict
+from typing import Literal, TypedDict
 from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel
@@ -12,9 +12,9 @@ from ..youtube.cache import known_channel
 _OLDEST = datetime.min.replace(tzinfo=UTC)
 
 
-def split_subscriptions(text: str, delimiter: str = ",") -> list[str]:
+def split_subscriptions(text: str) -> list[str]:
     """Names of an address, in their order, without duplicates."""
-    return list(dict.fromkeys(name for name in map(str.strip, text.split(delimiter)) if name))
+    return list(dict.fromkeys(name for name in map(str.strip, text.split(",")) if name))
 
 
 def page_entries(statuses: list[SubscriptionStatus]) -> list[SubscriptionStatus]:
@@ -30,11 +30,6 @@ def page_entries(statuses: list[SubscriptionStatus]) -> list[SubscriptionStatus]
         + sorted(playlists, key=lambda s: (s.label or "").lower())
         + sorted(unnamed, key=lambda s: s.name)
     )
-
-
-def canonical_names(statuses: list[SubscriptionStatus]) -> list[str]:
-    """Subscriptions of a user page for the address of its copy: the id of each handle that was resolved."""
-    return list(dict.fromkeys(status.id for status in statuses))
 
 
 def age_text(age: timedelta) -> str:
@@ -87,24 +82,18 @@ def fetch_summary(statuses: list[SubscriptionStatus]) -> FetchSummary | None:
     return FetchSummary(line=line + ".", details=details)
 
 
-def build_url(base_url: str, params: dict[str, Any]) -> str:
-    return base_url + "?" + urlencode(params)
+# What an infinite scroll goes through: a tab of a channel, the list of a playlist, the playlists of a channel
+NextKind = Literal["videos", "shorts", "playlist", "cards"]
 
 
-def next_page_url(
-    continuation: Continuation | None, *, shorts: bool = False, playlist: bool = False, owner: str | None = None
-) -> str | None:
-    """URL of the htmx request which appends the next page of a channel tab, of the whole list of a playlist
-    (`playlist`), or of the playlists of the channel `owner`."""
+def next_page_url(continuation: Continuation | None, kind: NextKind, *, owner: str | None = None) -> str | None:
+    """URL of the htmx request which appends the next page; `owner` is the channel of the `cards`."""
     if continuation is None:
         return None
-    params: dict[str, Any] = {"token": continuation.token, "version": continuation.client_version, "shorts": shorts}
-    if playlist:
-        params["playlist"] = True
-    if owner:
-        params["cards"] = True
+    params = {"token": continuation.token, "version": continuation.client_version, "kind": kind}
+    if owner is not None:
         params["owner"] = owner
-    return build_url("/htmx/next", params)
+    return f"/htmx/next?{urlencode(params)}"
 
 
 def get_videos_from_feeds(feeds: list[Feed], channels: dict[str, ChannelDescription]) -> list[VideoDescription]:
@@ -118,11 +107,7 @@ def get_videos_from_feeds(feeds: list[Feed], channels: dict[str, ChannelDescript
         for entry in feed.entries:
             channel = channels.get(entry.channel_id)
             if channel is None:
-                channel = known_channel(entry.channel_id) or ChannelDescription(
-                    channel_id=entry.channel_id,
-                    name=entry.author.name,
-                    home=str(entry.author.uri),
-                )
+                channel = known_channel(entry.channel_id) or entry.author.to_channel(entry.channel_id)
                 channels[entry.channel_id] = channel
             out.append(entry.to_video(channel))
     out.sort(key=lambda v: v.published_at or _OLDEST, reverse=True)
@@ -148,6 +133,6 @@ def page_context(statuses: list[SubscriptionStatus]) -> PageContext:
     }
 
 
-def folder_link_prefix(user_name: str, page_name: str) -> str:
-    """Start of the links of a folder, `<prefix>c=<id>`: its own address, whatever the page the visitor comes from."""
-    return f"/u/{quote(user_name)}/{quote(page_name)}?"
+def folder_address(path: str, folder: str) -> str:
+    """A folder of a page: the path names the page (`/` or `/u/<user>`), the query what is shown in it."""
+    return f"{path}?f={quote(folder, safe='')}"

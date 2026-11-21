@@ -12,11 +12,11 @@ yourss:
 
   # --- Application settings: each value maps to one YOURSS_* environment variable
 
-  # YOURSS_CUSTOM_PAGES_ENABLED: let visitors build their own multi channel page. When false, only
+  # YOURSS_CUSTOM_PAGES_ENABLED: let visitors build their own page. When false, only
   # the user pages below remain
   customPagesEnabled: true
-  # YOURSS_MAX_PAGE_ITEMS: how many channels and playlists the address of a custom page may hold
-  maxPageItems: 12
+  # YOURSS_MAX_PAGE_ITEMS: how many channels and playlists a folder of that page may hold
+  maxPageItems: 20
   # YOURSS_API_DOCS_ENABLED: serve the generated API documentation (/docs, /redoc, /openapi.json)
   apiDocsEnabled: false
   # YOURSS_CACHE_ENABLED: keep the RSS feeds and the channel metadata (name, avatar) on disk. A
@@ -53,11 +53,9 @@ yourss:
     #     #  clear: password are store in plain text
     #     method: argon2
     #     value: "$argon2i$v=19$m=4096,t=3,p=1$c29tZXNhbHQ$y+awVl4ev1h6eG8IbOrPAAjANRIbraM51FL50Pcf/B8"
-    #   # the pages of the user, its folders: /u/alice/fun, /u/alice/cards
+    #   # the pages of the user, its folders: /u/alice?f=fun, /u/alice?f=cards
     #   pages:
     #     - name: fun
-    #       # optional, also published at /p/fun, without the password
-    #       publish: fun
     #       channels:
     #         # channels can be
     #         #  a channel_id (starting with UC) like UCVooVnzQxPSTXTMzSi1s6uw

@@ -27,7 +27,7 @@ the application. The meaning of each setting is documented in the
 | `yourss.timezone` | `Europe/Paris` | `TZ` |
 | `yourss.logLevel` | `INFO` | `LOGURU_LEVEL` |
 | `yourss.customPagesEnabled` | `true` | `YOURSS_CUSTOM_PAGES_ENABLED` |
-| `yourss.maxPageItems` | `12` | `YOURSS_MAX_PAGE_ITEMS` |
+| `yourss.maxPageItems` | `20` | `YOURSS_MAX_PAGE_ITEMS` |
 | `yourss.apiDocsEnabled` | `false` | `YOURSS_API_DOCS_ENABLED` |
 | `yourss.cacheEnabled` | `false` | `YOURSS_CACHE_ENABLED` |
 | `yourss.cacheFolder` | `""` | `YOURSS_CACHE_FOLDER`, only set when not empty |
@@ -40,7 +40,7 @@ the application. The meaning of each setting is documented in the
 
 ### Cache
 
-On by default. Each pod keeps on disk the RSS feeds and the metadata of the channels (name,
+Off by default. With `cacheEnabled: true`, each pod keeps on disk the RSS feeds and the metadata of the channels (name,
 avatar, handle to id resolution):
 
 - a feed younger than `cacheRssTtl` is served without asking Youtube;
@@ -50,7 +50,7 @@ avatar, handle to id resolution):
 - the name and avatar of a channel are served without scraping its page for `cacheMetadataTtl`,
   and whatever their age when the scrape fails.
 
-With `cacheEnabled: false`, the default, nothing is cached: every page load fetches its feeds
+Without it, nothing is cached: every page load fetches its feeds
 and scrapes a 1 MB page per channel. The pods share nothing, each one has its own cache. With `cacheFolder`
 empty the files go to a temporary folder under `/tmp`, an `emptyDir` that disappears with the
 pod. The root filesystem is read-only, so a custom `cacheFolder` must live under `/tmp` or on a
@@ -70,8 +70,7 @@ logs.
 
 ### Pages and users
 
-`yourss.users` declares the users and their pages, the folders of the user (`/u/<user>/<page>`);
-a page with `publish: <name>` is also served at `/p/<name>`, without the password of its user.
+`yourss.users` declares the users and their pages, the folders of the user (`/u/<user>?f=<page>`).
 They are rendered to a `Secret`, since a user may hold a password, and mounted read-only on `/yourss/users.yaml`; the application reads the
 file on every request, an update needs no restart.
 
@@ -84,7 +83,6 @@ yourss:
         value: "$argon2i$v=19$m=4096,t=3,p=1$..."
       pages:
         - name: fun
-          publish: fun # also at /p/fun
           channels:
             - "@jonnygiger"
             - UCVooVnzQxPSTXTMzSi1s6uw

@@ -2,7 +2,7 @@
 {% extends "pages/base.jinja-html" %}
 {% block content %}
 {# Empty cards for the blur to show, nothing of the user is read before the login #}
-<div class="yourss-grid yourss-login-ghost" aria-hidden="true">
+<div class="yourss-grid" aria-hidden="true">
   {% for _ in range(12) %}<div class="yourss-ghost-card"><i></i><b></b><b></b></div>{% endfor %}
 </div>
 <div class="yourss-login-overlay">

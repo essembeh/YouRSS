@@ -1,20 +1,23 @@
 import asyncio
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import ValidationError
 from starlette.responses import HTMLResponse
-from starlette.status import HTTP_404_NOT_FOUND
+from starlette.status import HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_CONTENT
 
+from ..async_utils import async_fetch
+from ..settings import current_config
 from ..youtube import PLAYLIST_TABS, ChannelDescription, ChannelTab, Continuation, Feed, YoutubeApi, is_channel_id
 from ..youtube.utils import CHANNEL_PATTERN
-from .jinja import template_page
-from .schema import ChannelId, ShownPlaylistId, UserId
-from .utils import get_videos_from_feeds, next_page_url
+from .jinja import is_htmx, template_page
+from .schema import SUBSCRIPTIONS, ChannelId, FolderName, ShownPlaylistId, UserId
+from .utils import NextKind, folder_address, get_videos_from_feeds, next_page_url, page_context
 
 
-def require_htmx(hx_request: Annotated[str | None, Header()] = None) -> None:
+def require_htmx(request: Request) -> None:
     # A filter, not a security measure: it keeps crawlers and direct visits away from the fragments
-    if hx_request != "true":
+    if not is_htmx(request):
         raise HTTPException(HTTP_404_NOT_FOUND)
 
 
@@ -88,7 +91,7 @@ async def htmx_playlist_all(request: Request, playlist: ShownPlaylistId) -> HTML
         request,
         "partials/videos-container.jinja-html",
         videos=page.videos,
-        next_page_url=next_page_url(page.continuation, playlist=True),
+        next_page_url=next_page_url(page.continuation, "playlist"),
     )
 
 
@@ -104,31 +107,54 @@ async def htmx_next(
     request: Request,
     token: Annotated[str, Query()],
     version: Annotated[str, Query()],
-    shorts: Annotated[bool, Query()] = False,
-    playlist: Annotated[bool, Query()] = False,
-    cards: Annotated[bool, Query()] = False,
+    kind: Annotated[NextKind, Query()],
     owner: Annotated[str | None, Query(pattern=CHANNEL_PATTERN)] = None,
 ) -> HTMLResponse:
     continuation = Continuation(token=token, client_version=version)
     api = YoutubeApi()
-    if cards:
+    if kind == "cards":
         more = await api.get_more_playlists(continuation)
         return template_page(
             request,
             "partials/playlist-cards.jinja-html",
             playlists=more.playlists,
             owner=owner,
-            next_page_url=next_page_url(more.continuation, owner=owner),
+            next_page_url=next_page_url(more.continuation, kind, owner=owner),
         )
-    if playlist:
+    if kind == "playlist":
         page = await api.get_more_playlist_videos(continuation)
     else:
-        page = await api.get_more_videos(continuation, shorts=shorts)
+        page = await api.get_more_videos(continuation, shorts=kind == "shorts")
     return template_page(
         request,
         "partials/videos.jinja-html",
         videos=page.videos,
-        next_page_url=next_page_url(page.continuation, shorts=shorts, playlist=playlist),
+        next_page_url=next_page_url(page.continuation, kind),
+    )
+
+
+@router.get("/folder/{folder}", response_class=HTMLResponse)
+async def htmx_folder(
+    request: Request,
+    folder: FolderName,
+    ids: Annotated[str, Query(description="Channel and playlist ids, separated by commas")] = "",
+) -> HTMLResponse:
+    """A folder of the page of the visitor: the browser names its channels, up to YOURSS_MAX_PAGE_ITEMS."""
+    if not current_config.custom_pages_enabled:
+        raise HTTPException(HTTP_403_FORBIDDEN)
+    try:
+        names = SUBSCRIPTIONS.validate_python(ids) if ids else []
+    except ValidationError as error:
+        raise HTTPException(HTTP_422_UNPROCESSABLE_CONTENT) from error
+    statuses = await async_fetch(names, api=YoutubeApi()) if names else []
+    return template_page(
+        request,
+        "partials/folder.jinja-html",
+        title=folder,
+        link_prefix=f"{folder_address('/', folder)}&",
+        folder={"name": folder},
+        editable=True,
+        **page_context(statuses),
     )
 
 
@@ -145,13 +171,12 @@ async def htmx_tab(request: Request, tab: ChannelTab, channel: ChannelId | UserI
             "partials/playlist-cards-container.jinja-html",
             playlists=cards.playlists,
             owner=page.channel.channel_id,
-            next_page_url=next_page_url(cards.continuation, owner=page.channel.channel_id),
+            next_page_url=next_page_url(cards.continuation, "cards", owner=page.channel.channel_id),
         )
-    shorts = tab == "shorts"
-    videos = page.videos(shorts=shorts)
+    videos = page.videos(shorts=tab == "shorts")
     return template_page(
         request,
         "partials/videos-container.jinja-html",
         videos=videos.videos,
-        next_page_url=next_page_url(videos.continuation, shorts=shorts),
+        next_page_url=next_page_url(videos.continuation, "shorts" if tab == "shorts" else "videos"),
     )

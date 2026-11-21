@@ -12,10 +12,10 @@ class AppSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="YOURSS_")
 
-    # Let visitors build their own multi channel page; off, only user and channel pages remain
+    # Let visitors build their own page, kept in their browser (docs/specs/landing-page.md); off, only users remain
     custom_pages_enabled: bool = True
-    # How many channels and playlists the address of a custom page may hold
-    max_page_items: int = Field(default=12, ge=1)
+    # How many channels and playlists a folder of that page may hold: each is a request to Youtube, asked by anyone
+    max_page_items: int = Field(default=20, ge=1)
     # Serve the generated API documentation (/docs, /redoc, /openapi.json); off outside development
     api_docs_enabled: bool = False
     # YAML file declaring the user pages
@@ -54,18 +54,18 @@ class Password(BaseModel):
 
 # Channel ids, handles and playlist ids, at least one
 Channels = Annotated[list[str], Field(min_length=1)]
-# A page or user name: in the URL (`/p/<page>`, `/u/<user>/<page>`), a DOM id, a Secret key in the chart
+# A page or user name: in the URL (`/u/<user>?f=<page>`), a DOM id, a Secret key in the chart
 Name = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$")]
 
 
 class Page(BaseModel):
-    """A page of a user, its folder `/u/<user>/<name>`; with `publish`, it is also served at `/p/<publish>`."""
+    """A page of a user, its folder `/u/<user>?f=<name>`."""
 
-    # Unknown keys are refused: a typo on `publish` must not leave a page unpublished, or the reverse
+    # Unknown keys are refused: a typo must not go unnoticed
     model_config = ConfigDict(extra="forbid")
 
     name: Name
-    # The name of the page at `/p/<publish>`, unique across the users
+    # Ignored: the `/p/<publish>` pages are gone, a file written for them must still load
     publish: Name | None = None
     # Refreshed by the background warm-up (YOURSS_WARMUP_ENABLED); off, its feeds are only fetched on a visit
     warmup: bool = True
@@ -73,7 +73,7 @@ class Page(BaseModel):
 
 
 class User(BaseModel):
-    """A user holds pages, its folders (`/u/<name>/<page>`); its password protects them all, not their public copy."""
+    """A user holds pages, its folders (`/u/<name>?f=<page>`); its password protects them all."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -102,15 +102,9 @@ class UsersConfig(BaseModel):
         users = [user.name for user in self.users]
         if len(set(users)) != len(users):
             raise ValueError("the users have distinct names")
-        published = [page.publish for page in self.pages if page.publish is not None]
-        if len(set(published)) != len(published):
-            raise ValueError("the published pages have distinct names")
         return self
 
     @property
     def pages(self) -> list[Page]:
         """Every page, user after user."""
         return [page for user in self.users for page in user.pages]
-
-    def public_page(self, name: str) -> Page | None:
-        return next((page for page in self.pages if page.publish == name), None)

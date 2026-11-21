@@ -1,0 +1,21 @@
+{
+  "plugins": ["eslint", "oxc", "unicorn", "import"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "env": { "browser": true, "es2024": true },
+  "globals": { "htmx": "readonly" },
+  "rules": {
+    "curly": "error",
+    "eqeqeq": "error",
+    "no-eval": "error",
+    "no-implied-eval": "error",
+    "no-undef": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    // Only run for the listeners it adds
+    "import/no-unassigned-import": ["error", { "allow": ["yourss/swipe"] }],
+    // toSorted() leaves out browsers of 2022, and the arrays sorted here are copies
+    "unicorn/no-array-sort": "off"
+  },
+  // Libraries, committed as published (CLAUDE.md, "Vendored libraries")
+  "ignorePatterns": ["src/yourss/static/qr-*", "src/yourss/static/htmx-*"]
+}

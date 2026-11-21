@@ -2,12 +2,13 @@
 <html lang="en" data-theme="neon">
 
 <head>
-  <title>YouRSS{{ title_sep|default(" - ") }}{{ title }}</title>
+  <title>YouRSS - {{ title }}</title>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
+  {# On a history miss htmx would send the whole address, its fragment included: the page is loaded again instead #}
   {# Every htmx swap runs inside a view transition (the CSS animates it where the browser supports them) #}
-  <meta name="htmx-config" content='{"globalViewTransitions": true}' />
+  <meta name="htmx-config" content='{"globalViewTransitions": true, "refreshOnHistoryMiss": true}' />
   <script>
     // Neon is the default theme; a theme chosen in this browser is applied before first paint.
     try {
@@ -78,13 +79,15 @@
   {# The thumbnails and the avatars come from these hosts: connect while the page is read #}
   <link rel="preconnect" href="https://i.ytimg.com" />
   <link rel="preconnect" href="https://yt3.googleusercontent.com" />
+  {% set modules = ["core", "watched", "player", "listen", "page", "share", "editor", "folders", "swipe"] %}
   {# The import map must precede any module, preloaded ones included #}
   <script type="importmap">
-    {"imports": {"yourss/core": "{{ static_url('yourss-core.js') }}", "yourss/watched": "{{ static_url('yourss-watched.js') }}", "yourss/player": "{{ static_url('yourss-player.js') }}", "yourss/listen": "{{ static_url('yourss-listen.js') }}"}}
+    {"imports": { {%- for module in modules %}"yourss/{{ module }}": "{{ static_url('yourss-' ~ module ~ '.js') }}", {% endfor -%} "yourss/qr": "/static/qr-0.7.2/index.js", "yourss/qr-decode": "/static/qr-0.7.2/decode.js"}}
   </script>
   {# The modules are fetched with the page, not one after the other as the imports are found #}
-  {% for module in ["yourss.js", "yourss-core.js", "yourss-watched.js", "yourss-player.js", "yourss-listen.js"] %}
-  <link rel="modulepreload" href="{{ static_url(module) }}" />
+  <link rel="modulepreload" href="{{ static_url('yourss.js') }}" />
+  {% for module in modules %}
+  <link rel="modulepreload" href="{{ static_url('yourss-' ~ module ~ '.js') }}" />
   {% endfor %}
   <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('icons/favicon-32.png') }}" />
   <link rel="icon" type="image/png" sizes="192x192" href="{{ static_url('icons/icon-192.png') }}" />
@@ -97,7 +100,7 @@
   <meta name="theme-color" content="#0a0718" />
 </head>
 
-<body class="no-watched" hx-indicator="#yourss-loading"{% if page_names is defined %} data-page-names="{{ page_names|join(',') }}" data-page-max="{{ max_page_items }}"{% endif %}>
+<body class="no-watched" hx-indicator="#yourss-loading"{% if own_page %} data-own-page{% endif %}{% if folders is defined %} data-page-max="{{ max_page_items }}"{% endif %}>
   {% include "partials/icons.jinja-html" %}
   <div id="yourss-loading" class="yourss-loading" aria-hidden="true"></div>
 
@@ -118,10 +121,12 @@
         <button type="button" data-action="set-flag" data-flag="hide-watched" data-value="0" title="Show every video (h)">All</button>
         <button type="button" data-action="set-flag" data-flag="hide-watched" data-value="1" title="Only show the videos not watched yet (h)">New</button>
       </div>
-      {% if videos is defined or folders is defined %}
+      {% if folders is defined %}
       <button type="button" class="yourss-icon-btn yourss-listen-btn" data-action="listen" title="Listen: play the page as music (l)" aria-label="Listen"><svg><use href="#i-headphones" /></svg></button>
       {% endif %}
+      {% if folders is defined %}{% include "partials/page-avatar.jinja-html" %}{% else %}
       <button type="button" class="yourss-icon-btn yourss-settings-btn" data-action="settings" aria-label="Settings"><svg><use href="#i-settings" /></svg></button>
+      {% endif %}
     </header>
 
     {% include "partials/sidebar.jinja-html" %}
@@ -134,7 +139,15 @@
 
   {% include "partials/settings.jinja-html" %}
   {% include "partials/shortcuts.jinja-html" %}
-  {% if page_names is defined %}{% include "partials/add.jinja-html" %}{% include "partials/welcome.jinja-html" %}{% endif %}
+  {% include "partials/ask.jinja-html" %}
+  {% if folders is defined %}{% include "partials/page-menu.jinja-html" %}{% endif %}
+  {% if own_page %}
+  {% include "partials/add.jinja-html" %}
+  {% include "partials/export.jinja-html" %}
+  {% include "partials/folder-dialog.jinja-html" %}
+  {% include "partials/folder-menu.jinja-html" %}
+  <template id="yourss-folder-template">{% with folder_name="", address="", current=false %}{% include "partials/folder-row.jinja-html" %}{% endwith %}</template>
+  {% endif %}
   <template id="yourss-empty-template">{% include "partials/empty.jinja-html" %}</template>
   <template id="yourss-failed-template">{% include "partials/failed.jinja-html" %}</template>
   <template id="yourss-player-template">{% include "partials/player.jinja-html" %}</template>

@@ -36,6 +36,11 @@ class Continuation(BaseModel, frozen=True):
     client_version: str
 
 
+def continuation_of(token: str | None, client_version: str | None) -> Continuation | None:
+    """Both are needed to ask for a next page."""
+    return Continuation(token=token, client_version=client_version) if token and client_version else None
+
+
 class VideoPage(BaseModel):
     videos: list[VideoDescription]
     continuation: Continuation | None = None
@@ -46,7 +51,7 @@ def _video_page(payload: dict[str, Any], client_version: str | None, shorts: boo
     token = command.get("token") if command else None
     return VideoPage(
         videos=parse_videos(payload, shorts=shorts),
-        continuation=Continuation(token=token, client_version=client_version) if token and client_version else None,
+        continuation=continuation_of(token, client_version),
     )
 
 
@@ -79,10 +84,9 @@ def _card_items(payload: dict[str, Any]) -> list[Any]:
 
 def _playlist_card_page(payload: dict[str, Any], client_version: str | None) -> PlaylistCardPage:
     items = _card_items(payload)
-    token = list_continuation_token(items)
     return PlaylistCardPage(
         playlists=parse_playlist_cards({"items": items}),
-        continuation=Continuation(token=token, client_version=client_version) if token and client_version else None,
+        continuation=continuation_of(list_continuation_token(items), client_version),
     )
 
 
@@ -93,11 +97,6 @@ class ChannelPage:
     selected_tab: str | None
     client_version: str | None = field(repr=False)
     data: dict[str, Any] = field(repr=False)
-
-    @property
-    def tabs(self) -> list[str]:
-        """Tabs the channel really has."""
-        return list(self.channel.tabs or ())
 
     def videos(self, *, shorts: bool = False) -> VideoPage:
         """First page of videos (or shorts) displayed by this page."""

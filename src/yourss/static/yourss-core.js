@@ -4,6 +4,8 @@
 export const $ = (selector, root = document) => root.querySelector(selector)
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]
 export const on = (name, handler, options) => document.addEventListener(name, handler, options)
+// "1 folder", "2 folders"
+export const counted = (count, what) => `${count} ${what}${count === 1 ? "" : "s"}`
 
 /* ---------- storage: plain strings under a `yourss-` prefix, never fatal ---------- */
 export const store = {
@@ -21,10 +23,11 @@ export const store = {
       /* private mode */
     }
   },
-  clear() {
+  // Every key but those named in `keep`
+  clear(keep = []) {
     try {
       Object.keys(localStorage)
-        .filter((key) => key.startsWith("yourss-"))
+        .filter((key) => key.startsWith("yourss-") && !keep.includes(key.slice("yourss-".length)))
         .forEach((key) => localStorage.removeItem(key))
     } catch {
       /* private mode */
@@ -54,3 +57,28 @@ export function focusVideo(video, scroll = true) {
     video.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }
 }
+
+/* ---------- questions and messages, in the theme: never the native confirm() and alert(), which block ---------- */
+let lastAnswer = Promise.resolve()
+
+// Resolves to true when the button `ok` was chosen; one at a time, those asked meanwhile wait for their turn
+function showAsk({ title, text, ok, cancel }) {
+  const shown = () =>
+    new Promise((resolve) => {
+      const dialog = $("#yourss-ask")
+      $("strong", dialog).textContent = title
+      $("p", dialog).textContent = text
+      $('[value="ok"]', dialog).textContent = ok
+      $('[value=""]', dialog).hidden = !cancel
+      dialog.returnValue = ""
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true })
+      dialog.showModal()
+      // Nothing is lost by a hasty Enter
+      $(cancel ? '[value=""]' : '[value="ok"]', dialog).focus()
+    })
+  lastAnswer = lastAnswer.then(shown)
+  return lastAnswer
+}
+
+export const ask = (title, text, ok) => showAsk({ title, text, ok, cancel: true })
+export const tell = (title, text) => showAsk({ title, text, ok: "OK", cancel: false })

@@ -1,8 +1,12 @@
 {% from "partials/macros.jinja-html" import avatar, state_marker %}
 <aside id="yourss-sidebar" class="yourss-sidebar" aria-label="Navigation">
   <div class="yourss-sidebar-head">
+    {% if folders is defined %}
+    {# The name of a page opens its menu (partials/page-menu) #}
+    <button type="button" class="yourss-brand yourss-brand-menu" data-action="page-menu" data-align="left" aria-haspopup="menu" aria-expanded="false" title="Menu of this page"><img src="{{ static_url('icons/icon-192.png') }}" width="28" height="28" alt="" /><span>You<em>RSS</em></span><svg class="yourss-brand-caret" aria-hidden="true"><use href="#i-down" /></svg></button>
+    {% else %}
     <a class="yourss-brand" href="{{ home_path|default(request.url.path) }}" title="Reload this page"><img src="{{ static_url('icons/icon-192.png') }}" width="28" height="28" alt="" /><span>You<em>RSS</em></span></a>
-    <button type="button" class="yourss-icon-btn yourss-rail-toggle" data-action="rail" title="Collapse / expand sidebar"><svg><use href="#i-chevron" /></svg></button>
+    {% endif %}
   </div>
 
   <label class="yourss-search" title="Filter the videos on this page (shortcut: /)">
@@ -19,63 +23,35 @@
   <nav class="yourss-nav">
     {% if folders is defined %}
     {# A user (docs/specs/pages-users.md): a tree of its pages, one open at a time, its row is its Home #}
-    {% set user_path = "/u/" ~ (user_name|urlencode) %}
     <div class="yourss-section yourss-folder-steps">
       <span class="yourss-label">Folders</span>
+      {% if own_page %}
+      <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-action="new-folder" title="New folder" aria-label="New folder"><svg><use href="#i-folder-plus" /></svg></button>
+      {% endif %}
       <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-action="folder-step" data-step="-1" title="Previous folder (Shift+←)" aria-label="Previous folder"><svg class="is-flipped"><use href="#i-chevron" /></svg></button>
       <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-action="folder-step" data-step="1" title="Next folder (Shift+→)" aria-label="Next folder"><svg><use href="#i-chevron" /></svg></button>
     </div>
     {% for item in folders %}
-    {% set address = user_path ~ "/" ~ (item.name|urlencode) %}
+    {% set address = folder_address("/u/" ~ user_name, item.name) %}
     {% set current = folder is defined and folder.name == item.name %}
-    <details class="yourss-folder" name="yourss-folder" data-folder="{{ item.name }}"{% if current %} open{% endif %}>
-      <summary class="yourss-nav-item" title="The latest videos of {{ item.name }}" hx-get="{{ address }}" hx-target="#yourss-content" hx-swap="innerHTML show:window:top" hx-sync="#yourss-content:replace"
-        hx-push-url="{{ address }}" hx-trigger="click[!event.target.closest('.yourss-caret, [data-action]')]">
-        <button type="button" class="yourss-caret" title="Fold / unfold" aria-label="Fold / unfold"><svg><use href="#i-chevron" /></svg></button>
-        <svg class="yourss-folder-icon is-closed"><use href="#i-folder" /></svg><svg class="yourss-folder-icon is-open"><use href="#i-folder-open" /></svg>
-        <span class="yourss-label">{{ item.name }}</span>
-        <span class="yourss-badge yourss-count" data-watched-feature data-folder-count="{{ item.name }}" hidden></span>
-        <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-watched-feature data-action="mark-feed-watched" title="Mark every video of this folder as watched"><svg><use href="#i-check-all" /></svg></button>
-      </summary>
-      <ul id="yourss-folder-list-{{ item.name }}" class="yourss-channels" data-folder-list="{{ item.name }}">
-        {% if current %}
-        {% include "partials/entries.jinja-html" %}
-        {% endif %}
-      </ul>
-    </details>
+    {% set folder_name = item.name %}
+    {% include "partials/folder-row.jinja-html" %}
     {% endfor %}
-    {% elif entries %}
-    <div class="yourss-row">
-      <a class="yourss-nav-item yourss-home-link" href="{{ request.url.path }}" title="The latest videos of all your channels">
-        <svg><use href="#i-home" /></svg><span class="yourss-label">Home</span>
-        <span class="yourss-badge yourss-count" data-watched-feature data-channel-id="*" hidden></span>
-      </a>
-      <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-watched-feature data-action="mark-feed-watched" title="Mark every video as watched"><svg><use href="#i-check-all" /></svg></button>
-    </div>
-    <div class="yourss-section">
-      <span class="yourss-label">Subscriptions</span>
-      {% if page_names is defined %}
-      <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-action="add-channel" title="Add a channel or a playlist to this page (a)" aria-label="Add a channel or a playlist"><svg><use href="#i-plus" /></svg></button>
-      {% elif copy_url is defined %}
-      <a class="yourss-icon-btn is-small yourss-row-btn yourss-copy-page" href="{{ copy_url }}" title="This page is read-only: customize a copy of it" aria-label="Customize a copy of this page"><svg><use href="#i-edit" /></svg></a>
-      {% endif %}
-    </div>
-    {% set link_prefix = request.url.path ~ "?" %}
-    <ul class="yourss-channels">
-      {% include "partials/entries.jinja-html" %}
-    </ul>
+    {% if own_page %}<div id="yourss-own-folders" class="yourss-own-folders"></div>{% endif %}
     {% endif %}
   </nav>
 
   <div class="yourss-sidebar-foot">
-    {% if videos is defined or folders is defined %}
+    {% if folders is defined %}
     <button type="button" class="yourss-nav-item yourss-listen-btn" data-action="listen" title="Play the videos of the page one after the other, as music (l)">
       <svg><use href="#i-headphones" /></svg><span class="yourss-label">Listen</span>
     </button>
     {% endif %}
+    {% if folders is not defined %}
     <button type="button" class="yourss-nav-item yourss-settings-btn" data-action="settings" title="Settings">
       <svg><use href="#i-settings" /></svg><span class="yourss-label">Settings</span>
     </button>
+    {% endif %}
     {% include "partials/footer.jinja-html" %}
   </div>
 </aside>

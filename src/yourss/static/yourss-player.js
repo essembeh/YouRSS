@@ -8,7 +8,7 @@ import { setWatched } from "yourss/watched"
 /* ---------- YouTube IFrame API, loaded on the first play ---------- */
 let ytApi = null
 
-export function loadYouTubeApi() {
+function loadYouTubeApi() {
   ytApi ??= new Promise((resolve) => {
     window.onYouTubeIframeAPIReady = () => resolve(window.YT)
     const script = document.createElement("script")
@@ -52,7 +52,7 @@ function trackPlayback(playing, videoId) {
 const PLAYER_HOST = "https://www.youtube-nocookie.com"
 
 // YT.Player replaces its target node, so it is mounted on a disposable child of `host`.
-export function createPlayer(YT, host, videoId, { onReady, onEnded, onState, onError } = {}) {
+function createPlayer(YT, host, videoId, handlers) {
   const mount = document.createElement("div")
   host.replaceChildren(mount)
   return new YT.Player(mount, {
@@ -63,16 +63,16 @@ export function createPlayer(YT, host, videoId, { onReady, onEnded, onState, onE
     // Inline on iPhones: without it the video asks for the native full screen, which only a tap in the iframe allows
     playerVars: { autoplay: 1, playsinline: 1 },
     events: {
-      onReady: (event) => onReady?.(event.target),
+      onReady: (event) => handlers.onReady(event.target),
       // The id is read from the player: `loadVideoById` changes it under the same player
       onStateChange: (event) => {
         trackPlayback(event.data === YT.PlayerState.PLAYING, event.target.getVideoData?.().video_id ?? videoId)
-        onState?.(event.data)
+        handlers.onState(event.data)
         if (event.data === YT.PlayerState.ENDED) {
-          onEnded?.()
+          handlers.onEnded()
         }
       },
-      onError: (event) => onError?.(event.data),
+      onError: (event) => handlers.onError(event.data),
       // Undocumented: the captions module loads after onReady and again with each video, firing this event
       onApiChange: (event) => flag("no-captions") && event.target.setOption?.("captions", "track", {}),
     },
@@ -185,7 +185,9 @@ export function refreshTitles() {
   const video = playingCard()
   if (video) {
     const bar = $("[data-player-title]", video)
-    if (bar) bar.textContent = $(".yourss-video-title", video).textContent.trim()
+    if (bar) {
+      bar.textContent = $(".yourss-video-title", video).textContent.trim()
+    }
     describe(video)
   }
 }

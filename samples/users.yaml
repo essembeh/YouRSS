@@ -3,12 +3,10 @@
 # A channel is a channel_id (UC…, like UCVooVnzQxPSTXTMzSi1s6uw) or a handle (@jonnygiger),
 # a playlist is its id (PL…).
 users:
-  # A user holds pages, its folders: /u/alice/Homepage, /u/alice/Cards, /u/alice/Podcast, /u/alice/Music
+  # A user holds pages, its folders: /u/alice?f=Homepage, /u/alice?f=Cards and so on
   - name: alice
     pages:
       - name: Homepage
-        # Also published under this name, whatever the name of the page: /p/fun
-        publish: fun
         channels:
           # Add handles
           - "@ben-j"
@@ -18,7 +16,6 @@ users:
           # or add playlist ids
           - PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk
 
-      # A page not published is only read through its user
       - name: Cards
         # Not refreshed in the background by the warm-up, only when visited (true by default)
         warmup: false
@@ -31,23 +28,20 @@ users:
           - UCYO_jab_esuFRV4b17AJtAw
 
       - name: Music
-        publish: music
         channels:
           - UCuU-wlg6DNHlybI-T4c1aDg
           - UCGbyt2Lm2WlWULsMuhMeZvg
           # A playlist opens on its Recent tab (the feed) and offers All, every video of the list
           - PLS66eMqyKkK2o9y7b1kE-q24xWuC8tB2B
 
-  # A user behind a password (a login form, or HTTP Basic), which protects every folder but not the public pages
+  # A user behind a password (a login form, or HTTP Basic), which protects every folder
   - name: bob
     # The method is argon2 (the hash of the password, this one is the hash of "foo", for example with
     # https://gchq.github.io/CyberChef/#recipe=Argon2(%7B'option':'UTF8','string':'yourss%20secret%20salt'%7D,3,4096,1,32,'Argon2i','Encoded%20hash')&input=TXkgc2VjdXJlIHBhc3N3b3Jk)
     # or clear (the password itself, in plain text)
     password: { method: argon2, value: "$argon2i$v=19$m=4096,t=3,p=1$c29tZXNhbHQ$y+awVl4ev1h6eG8IbOrPAAjANRIbraM51FL50Pcf/B8" }
     pages:
-      # Its public page is readable by anyone, without the password; the published names are unique across the users
       - name: Homepage
-        publish: skate
         channels:
           - "@JonnyGiger"
           - PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk

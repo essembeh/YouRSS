@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from pytest import MonkeyPatch, fixture, mark
 
 from yourss.async_utils import Kind, State, SubscriptionStatus, async_fetch, reason_of
-from yourss.routers.utils import age_text, canonical_names, fetch_summary, page_entries
+from yourss.routers.utils import age_text, fetch_summary, page_entries
 from yourss.settings import current_config
 from yourss.youtube import ChannelDescription, Feed, ScrapingError, YoutubeApi
 from yourss.youtube.cache import write_cached_channel
@@ -135,6 +135,33 @@ async def test_invalid_name(monkeypatch: MonkeyPatch, api: YoutubeApi, name: str
     assert asked == [CHANNEL_ID]
 
 
+async def test_name_given_twice_is_asked_once(monkeypatch: MonkeyPatch, api: YoutubeApi) -> None:
+    asked: list[str] = []
+    get_channel_rss = api.get_channel_rss
+
+    async def counted(channel_id: str, *, refresh: bool = False) -> Feed:
+        asked.append(channel_id)
+        return await get_channel_rss(channel_id, refresh=refresh)
+
+    monkeypatch.setattr(api, "get_channel_rss", counted)
+    statuses = await async_fetch([CHANNEL_ID, PLAYLIST_ID, CHANNEL_ID], api)
+    assert [s.name for s in statuses] == [CHANNEL_ID, PLAYLIST_ID, CHANNEL_ID]
+    assert asked == [CHANNEL_ID]
+
+
+async def test_unreadable_feed_fails_alone(monkeypatch: MonkeyPatch, api: YoutubeApi) -> None:
+    async def get_channel_rss(channel_id: str, *, refresh: bool = False) -> Feed:
+        out = _feed(CHANNEL_ID)
+        if channel_id == OTHER_ID:
+            out.channel_id_orig = "nope"
+        return out
+
+    monkeypatch.setattr(api, "get_channel_rss", get_channel_rss)
+    unreadable, ok = await async_fetch([OTHER_ID, CHANNEL_ID], api)
+    assert unreadable.state is State.FAILED and unreadable.reason == "Could not be fetched"
+    assert ok.state is State.OK
+
+
 async def test_handles(api: YoutubeApi) -> None:
     statuses = await async_fetch([HANDLE, "@unknown"], api)
 
@@ -142,7 +169,6 @@ async def test_handles(api: YoutubeApi) -> None:
     assert resolved.state is State.OK and resolved.channel == JONNY and resolved.id == CHANNEL_ID
     assert unresolved.state is State.FAILED and unresolved.feed is None and unresolved.id == "@unknown"
     assert unresolved.initial == "U"
-    assert canonical_names(statuses) == [CHANNEL_ID, "@unknown"]
 
 
 @mark.parametrize(

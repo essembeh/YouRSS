@@ -100,7 +100,7 @@ def test_channel_page_metadata_and_tabs() -> None:
     assert page.channel.handle == "@JonnyGiger"
     # The advertised avatar is resized to what the UI needs
     assert page.channel.avatar == "https://yt3.googleusercontent.com/abc=s176-c-k-c0x00ffffff-no-rj"
-    assert page.tabs == ["videos", "shorts", "playlists"]
+    assert page.channel.tabs == ("videos", "shorts", "playlists")
     assert page.selected_tab == "videos"
 
 
@@ -115,7 +115,7 @@ def test_channel_without_handle() -> None:
 
 def test_channel_page_missing_tab_falls_back_to_home() -> None:
     page = parse_channel_page(_page(_channel_data(_tab("featured", selected=True), _tab("videos"))))
-    assert page.tabs == ["videos"]
+    assert page.channel.tabs == ("videos",)
     assert page.selected_tab is None
 
 

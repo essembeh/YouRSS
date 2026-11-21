@@ -17,7 +17,7 @@ from .cache import (
     write_cached_channel,
     write_cached_feed,
 )
-from .model import ChannelDescription, VideoDescription
+from .model import ChannelDescription
 from .schema import Feed
 from .scraping import (
     ChannelPage,
@@ -222,12 +222,3 @@ class YoutubeApi(RapidApi):
     async def get_more_playlist_videos(self, continuation: Continuation) -> VideoPage:
         """Next page of the list of a playlist."""
         return parse_playlist_continuation(await self._browse(continuation), continuation)
-
-    async def iter_videos(self, channel: str) -> AsyncIterator[list[VideoDescription]]:
-        """Every video of a channel, one page at a time."""
-        page = (await self.get_channel_page(channel, "videos")).videos()
-        while page.videos:
-            yield page.videos
-            if page.continuation is None:
-                break
-            page = await self.get_more_videos(page.continuation)

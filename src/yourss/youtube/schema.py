@@ -32,6 +32,10 @@ class FeedAuthor(AtomXmlModel):
     name: str = element()
     uri: HttpUrl = element()
 
+    def to_channel(self, channel_id: str) -> ChannelDescription:
+        """What a feed tells of a channel: neither its avatar nor its handle."""
+        return ChannelDescription(channel_id=channel_id, name=self.name, home=str(self.uri))
+
 
 class MediaThumbnail(AtomXmlModel, ns="media"):
     url: HttpUrl = attr()
@@ -103,18 +107,6 @@ class Feed(AtomXmlModel, tag="feed"):
     # Youtube sometimes serves the feed of a playlist without any entry
     entries: list[Entry] = element(tag="entry", default_factory=list)
 
-    def _find_link(self, rel: str) -> HttpUrl | None:
-        for link in self.links:
-            if link.rel == rel:
-                return link.href
-        return None
-
-    def get_url(self) -> HttpUrl | None:
-        return self._find_link("self")
-
-    def get_link(self) -> HttpUrl | None:
-        return self._find_link("alternate")
-
     @property
     def channel_id(self) -> str:
         if self.channel_id_orig is None:
@@ -129,10 +121,6 @@ class Feed(AtomXmlModel, tag="feed"):
             if is_channel_id(out):
                 return out
         raise ValueError(f"Invalid channel_id: {out}")
-
-    @property
-    def uid(self) -> str:
-        return self.playlist_id if self.playlist_id is not None else self.channel_id
 
     @property
     def cached_at(self) -> datetime | None:

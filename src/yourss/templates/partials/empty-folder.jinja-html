@@ -1,0 +1,5 @@
+<div class="yourss-empty yourss-empty-folder">
+  <strong>This folder is empty</strong>
+  <span>Add its first channel or playlist.</span>
+  {% with add_folder=folder.name %}{% include "partials/add-form.jinja-html" %}{% endwith %}
+</div>

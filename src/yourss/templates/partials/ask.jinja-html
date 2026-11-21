@@ -1,0 +1,11 @@
+{# A question or a message of the page, filled by ask() and tell() of yourss-core.js #}
+<dialog id="yourss-ask" class="yourss-settings" role="alertdialog" aria-labelledby="yourss-ask-title" aria-describedby="yourss-ask-text">
+  <form method="dialog" class="yourss-settings-box">
+    <div class="yourss-settings-head"><strong id="yourss-ask-title"></strong></div>
+    <p id="yourss-ask-text" class="yourss-ask-text"></p>
+    <div class="yourss-ask-actions">
+      <button type="submit" class="yourss-btn" value="">Cancel</button>
+      <button type="submit" class="yourss-btn yourss-ask-ok" value="ok">OK</button>
+    </div>
+  </form>
+</dialog>

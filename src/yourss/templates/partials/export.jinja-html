@@ -1,0 +1,24 @@
+{% from "partials/macros.jinja-html" import dialog_head %}
+<dialog id="yourss-export" class="yourss-settings">
+  <div class="yourss-settings-box">
+    {{ dialog_head("Export my page") }}
+    <div class="yourss-export-tiles">
+      <button type="button" class="yourss-btn yourss-export-tile" data-action="export-copy"><svg><use href="#i-link" /></svg><strong>Address</strong><small>Copy or open</small></button>
+      <button type="button" class="yourss-btn yourss-export-tile" data-action="export-qr"><svg><use href="#i-qr" /></svg><strong>QR code</strong><small>Show</small></button>
+      <button type="button" class="yourss-btn yourss-export-tile" data-action="export-json"><svg><use href="#i-file-down" /></svg><strong>JSON file</strong><small>Download</small></button>
+    </div>
+    <div id="yourss-export-url-box" hidden>
+      <div class="yourss-export-url-row">
+        <input id="yourss-export-url" class="yourss-export-url" type="text" readonly aria-label="Address holding your folders" />
+        <button type="button" class="yourss-btn" data-action="export-open" title="Open this address, to bookmark it"><svg><use href="#i-bookmark" /></svg><span>Open</span></button>
+      </div>
+      <p class="yourss-settings-note">Open it to bookmark it, or to add it to the home screen of a phone. It holds your page as it is now: after a change, export it again.</p>
+    </div>
+    <div id="yourss-export-qr-box" hidden>
+      <img id="yourss-export-qr" class="yourss-export-qr" data-action="zoom-qr" alt="QR code of your page" title="Full screen" />
+      <p class="yourss-settings-note">Scan it with another device to set up your page there, or save this image (long press or right click) to import it later.</p>
+    </div>
+    <p id="yourss-export-qr-error" class="yourss-add-error" role="alert" hidden>Your page is too long for a QR code: use the address or the JSON file.</p>
+    <p class="yourss-settings-note">Opening the address or importing the file replaces the folders of the other browser. Its settings and watched videos stay.</p>
+  </div>
+</dialog>

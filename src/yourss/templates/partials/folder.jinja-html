@@ -1,7 +1,11 @@
 {# One htmx response: the Home of the folder, then its sidebar entries, its notice and the title out of band #}
-<title>YouRSS{{ title_sep|default(" - ") }}{{ title }}</title>
+<title>YouRSS - {{ title }}</title>
 <div data-folder-page="{{ folder.name }}">
+  {% if editable and not entries %}
+  {% include "partials/empty-folder.jinja-html" %}
+  {% else %}
   {% include "partials/videos-container.jinja-html" %}
+  {% endif %}
 </div>
 <ul id="yourss-folder-list-{{ folder.name }}" class="yourss-channels" data-folder-list="{{ folder.name }}" hx-swap-oob="true">
   {% include "partials/entries.jinja-html" %}

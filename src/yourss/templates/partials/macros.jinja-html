@@ -13,3 +13,14 @@
 <span class="yourss-state is-failed" title="{{ entry.reason }}"><svg><use href="#i-warning" /></svg></span>
 {%- endif %}
 {%- endmacro %}
+
+{% macro dialog_head(title) -%}
+<div class="yourss-settings-head">
+  <strong>{{ title }}</strong>
+  <button type="button" class="yourss-icon-btn" data-action="close-dialog" aria-label="Close"><svg><use href="#i-close" /></svg></button>
+</div>
+{%- endmacro %}
+
+{% macro tab(label, url, active=false, title="") -%}
+<button type="button" class="yourss-tab{% if active %} active{% endif %}" role="tab" data-action="tab"{% if title %} title="{{ title }}"{% endif %} hx-get="{{ url }}" hx-target="#tab-content" hx-indicator="#tab-content" hx-sync="#tab-content:replace">{{ label }}</button>
+{%- endmacro %}

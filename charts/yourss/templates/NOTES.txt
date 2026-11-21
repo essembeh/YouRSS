@@ -12,7 +12,6 @@ then open http://localhost:8000/
 {{- end }}
 {{- if .Values.yourss.users }}
 
-Pages: {{ range .Values.yourss.users }}{{ range .pages }}{{ with .publish }}/p/{{ . }} {{ end }}{{ end }}{{ end }}
 Users: {{ range .Values.yourss.users }}/u/{{ .name }} {{ end }}
 {{- if .Values.yourss.warmupEnabled }}
 Every page is refreshed in the background, a round every {{ .Values.yourss.cacheRssTtl }} minus a minute.

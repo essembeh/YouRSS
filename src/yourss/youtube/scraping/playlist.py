@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .channel import Continuation, VideoPage, list_continuation_token
+from .channel import Continuation, VideoPage, continuation_of, list_continuation_token
 from .errors import ScrapingError
 from .extract import extract_client_version, extract_initial_data
 from .items import parse_playlist_videos
@@ -10,10 +10,9 @@ from .walk import find_key
 
 
 def _list_page(items: list[Any], client_version: str | None) -> VideoPage:
-    token = list_continuation_token(items)
     return VideoPage(
         videos=parse_playlist_videos({"items": items}),
-        continuation=Continuation(token=token, client_version=client_version) if token and client_version else None,
+        continuation=continuation_of(list_continuation_token(items), client_version),
     )
 
 

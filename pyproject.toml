@@ -85,6 +85,13 @@ warn_unreachable = true              # outside the strict bundle, but useful
 warn_redundant_casts = true
 # Pydantic v2: native mypy support, no plugin needed.
 
+[tool.djlint]
+profile = "jinja"
+extension = "jinja-html"
+# H006: the images are sized by the stylesheet. H020: empty tags draw (previews, ghost cards). J018: no url_for here.
+# H030, H031: search engines are kept out. T003, T028: style of the blocks.
+ignore = "H006,H020,H030,H031,J018,T003,T028"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"                          # no @mark.asyncio on every test

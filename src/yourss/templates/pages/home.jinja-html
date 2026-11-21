@@ -1,3 +1,4 @@
+{# The page of the visitor: yourss-editor.js fills the sidebar, then shows the start below or loads a folder over it #}
 {% extends "pages/base.jinja-html" %}
 {% set demo = {
   "UCBqd6fLWpemEM2o5wlNDUfw": "Ben-J",
@@ -6,7 +7,15 @@
   "UCQsmxaMzYr76Yd1iqMEq8TA": "Card Magic by Jason",
 } %}
 {% block content %}
-<section class="yourss-home">
+<div id="yourss-bookmark-notice" class="yourss-notice" role="status" hidden>
+  <svg><use href="#i-bookmark" /></svg>
+  <span><strong>Bookmark this address</strong>, or add it to your home screen: it holds your page as it is now.</span>
+  <button type="button" class="yourss-icon-btn is-small" data-action="dismiss" aria-label="Dismiss"><svg><use href="#i-close" /></svg></button>
+</div>
+<div id="yourss-fetch-status"></div>
+<div id="yourss-content" hx-history-elt>
+<noscript><div class="yourss-empty"><strong>JavaScript is needed</strong><span>Your page is kept by your browser, this is how it is read.</span></div></noscript>
+<section id="yourss-start-page" class="yourss-home" hidden>
   <header class="yourss-home-hero">
     <h1>Your Youtube channels,<br /><em>without an account</em></h1>
     <details class="yourss-home-about">
@@ -16,26 +25,27 @@
         <li><svg><use href="#i-check" /></svg>No account</li>
         <li><svg><use href="#i-check" /></svg>No ads</li>
         <li><svg><use href="#i-check" /></svg>No recommendations</li>
-        <li><svg><use href="#i-check" /></svg>Nothing stored on the server</li>
+        <li><svg><use href="#i-check" /></svg>Stored in your browser only</li>
       </ul>
       <p class="yourss-home-source">YouRSS is free software, available on <a href="https://github.com/essembeh/YouRSS" target="_blank" rel="noopener"><svg><use href="#i-github" /></svg>GitHub</a>: anyone can install their own instance.</p>
     </details>
   </header>
 
-  <h2 class="yourss-home-label">Where do you start?</h2>
   <div class="yourss-starts">
-    <a id="yourss-my-page" class="yourss-start is-primary" hidden>
-      <span class="yourss-start-badge">In this browser</span>
+    <div class="yourss-start is-blank">
       <span class="yourss-start-head">
-        <span class="yourss-start-icon"><svg><use href="#i-return" /></svg></span>
-        <strong>Continue where you left off<small id="yourss-my-page-count"></small></strong>
+        <span class="yourss-start-icon"><svg><use href="#i-plus" /></svg></span>
+        <strong>Add your first channel<small>to the folder <span data-start-target></span></small></strong>
       </span>
-      <span class="yourss-start-text">The last page opened in this browser. Its address is the list of its channels.</span>
-      <code id="yourss-my-page-path" class="yourss-start-path"></code>
-      <span class="yourss-start-go">Open my page <svg><use href="#i-chevron" /></svg></span>
-    </a>
+      <span class="yourss-start-text">Type a handle (<code>@name</code>) or a <code>channel_id</code>, or paste the address of a channel or of one of its videos. A playlist works too.</span>
+      {% include "partials/add-form.jinja-html" %}
+      <div class="yourss-start-actions">
+        <button type="button" class="yourss-btn" data-action="new-folder"><svg><use href="#i-folder-plus" /></svg><span>New folder</span></button>
+        <button type="button" class="yourss-btn" data-action="import"><svg><use href="#i-folder-open" /></svg><span>Import a file</span></button>
+      </div>
+    </div>
 
-    <a id="yourss-demo" class="yourss-start" data-action="open-demo" href="/{{ demo.keys()|join(',') }}">
+    <button type="button" class="yourss-start yourss-start-demo" data-action="use-demo" data-ids="{{ demo.keys()|join(',') }}">
       <span class="yourss-start-head">
         <span class="yourss-start-icon"><svg><use href="#i-play" /></svg></span>
         <strong>Start from a demo<small>{{ demo|length }} channels, ready to edit</small></strong>
@@ -44,22 +54,13 @@
         {% for name in demo.values() %}<span><i>{{ name[0] }}</i>{{ name }}</span>{% endfor %}
       </span>
       <span class="yourss-start-text">See a real page right away, then add your channels and remove ours.</span>
-      <span class="yourss-start-go">Open the demo <svg><use href="#i-chevron" /></svg></span>
-    </a>
-
-    <div class="yourss-start is-blank">
-      <span class="yourss-start-head">
-        <span class="yourss-start-icon"><svg><use href="#i-plus" /></svg></span>
-        <strong>Start from a blank page<small>your first channel creates it</small></strong>
-      </span>
-      <span class="yourss-start-text">Type a handle (<code>@name</code>) or a <code>channel_id</code>, or paste the address of a channel or of one of its videos. A playlist works too.</span>
-      {% include "partials/add-form.jinja-html" %}
-    </div>
+      <span class="yourss-start-go">Use the demo <svg><use href="#i-chevron" /></svg></span>
+    </button>
   </div>
 
   <ul class="yourss-home-how">
-    <li><svg><use href="#i-plus" /></svg><span><strong>Add, remove</strong>The <svg><use href="#i-plus" /></svg> next to “Subscriptions” adds a channel or a playlist to the page you are on.</span></li>
-    <li><svg><use href="#i-bookmark" /></svg><span><strong>Bookmark</strong>Each change gives a new address: it is your subscription list. Share it, open it on another device.</span></li>
+    <li><svg><use href="#i-folder" /></svg><span><strong>Folders</strong>Sort your channels and playlists into folders: create, rename and move them in the sidebar.</span></li>
+    <li><svg><use href="#i-share" /></svg><span><strong>Export</strong>Your page stays in this browser. An address, a QR code or a JSON file sets it up on another one, or restores it.</span></li>
     <li><svg><use href="#i-rss" /></svg><span><strong>Plain RSS</strong>Feeds are read from Youtube. Videos and images load from Youtube, never through this server.</span></li>
   </ul>
 
@@ -74,4 +75,5 @@
     {% endfor %}
   </div>
 </section>
+</div>
 {% endblock %}

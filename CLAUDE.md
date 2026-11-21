@@ -19,17 +19,17 @@ Principles, in order of importance when they conflict:
    relays media.
 3. **Stateless server.** No database, no session. One cookie only: the signed login of a user
    behind a password, checked without any server state (`docs/specs/login.md`). What belongs to a
-   visitor (theme, density, watched videos) lives in the browser, in `localStorage`.
+   visitor (folders, theme, density, watched videos) lives in the browser, in `localStorage`.
 4. **Cache as little as possible.** No cache by default. One server cache, on disk, can be turned
    on: the feeds for a few minutes (and up to two days when YouTube fails) and the channel names
    and avatars for a week. Nothing else, and never media.
 5. **Stay light.** One small FastAPI application, server-rendered templates, htmx for the dynamic
    parts, vanilla CSS and JavaScript. No front-end framework, no build step.
-6. **Everything is a URL.** `/UC…,PL…` (channel and playlist ids in the URL), `/p/<page>` (a
-   list configured by the administrator), `/u/<user>/<page>` (a user aggregates pages, its
-   folders); a channel opened inside a page is `<page>?c=<id>`. A page can be bookmarked and
-   shared as is. A visitor builds a page by adding and removing channels: its address is the
-   subscription list, the home page explains it.
+6. **One way to build a page.** A visitor builds a page on `/`, folders of channels kept in
+   `localStorage` (`docs/specs/landing-page.md`). An exported link (`/#import=…`), a QR code or a JSON
+   file copies it to another browser: they carry a page, they are not the page. `/u/<user>`
+   is a page configured by the administrator. What is shown has an address, the same way on both: the
+   path is the page (`/` or `/u/<user>`), `?f=<folder>` its folder, `&c=<id>` a channel opened inside it.
 
 Not goals: accounts, comments, searching videos, recommendations, downloads, relaying or storing
 media.
@@ -38,7 +38,7 @@ media.
 
 Python 3.13, FastAPI, Jinja2, Pydantic (settings, models, `pydantic-xml` for the feeds),
 `rapid-api-client` for every HTTP call (one shared httpx client over HTTP/2), loguru. Front: htmx served
-by the instance, one CSS file, five JavaScript modules (ES modules resolved by an import map, no build step).
+by the instance, one CSS file, vanilla JavaScript modules (ES modules resolved by an import map, no build step).
 
 ## Layout
 
@@ -58,7 +58,9 @@ by the instance, one CSS file, five JavaScript modules (ES modules resolved by a
 
 The `Justfile` is the interface of the project:
 
-- `just check`: ruff format, ruff check, mypy strict on `src` and `tests`
+- `just check`: `check-python` (ruff format, ruff check, mypy strict on `src` and `tests`) then `check-web` (oxlint on the
+  JavaScript, djlint on the templates). uv only holds the Python tooling: the other tools come from `shell.nix`, whose
+  nixpkgs is pinned by revision and sha256, the same in the CI
 - `just test`: pytest with coverage, offline: Youtube is a fake transport replaying the answers recorded
   under `tests/data/youtube/` (`docs/specs/youtube-fake.md`)
 - `just test-live`: the same suite against the real Youtube; `just test-record`: refresh the recorded answers
@@ -67,14 +69,36 @@ The `Justfile` is the interface of the project:
 
 `just check` and `just test` must both pass before a change is considered done.
 
+## Vendored libraries
+
+JavaScript libraries are committed as published, never edited, and bumped by hand: neither `just audit` nor
+`just update-dependencies` sees them. Check their releases when the dependencies are updated. Each is listed in the
+README ("Bundled libraries") with its version and license.
+
+- **htmx**: `static/htmx-<version>.min.js`, one file, named in `base.jinja-html`.
+- **qr** (https://github.com/paulmillr/qr, npm `qr`, MIT or Apache-2.0): `static/qr-<version>/` holds `index.js` (makes),
+  `decode.js` (reads, imports `./index.js`, hence the folder) and `LICENSE-MIT`. Still 0.x: read its changelog.
+
+To update `qr`:
+
+1. `npm view qr version` or https://registry.npmjs.org/qr/latest; wait two weeks after a release.
+2. Download `https://registry.npmjs.org/qr/-/qr-<version>.tgz` out of the repository, check its sha512 against
+   `dist.integrity`, its `src/` against the GitHub tag, and read the diff with the files in place: no network, storage,
+   `eval` nor dynamic import.
+3. Copy the three files unchanged in `static/qr-<version>/`, remove the former folder.
+4. Change the version in `base.jinja-html` (import map), `tests/test_web.py` (`QR_LIBRARY` and its sha256), the README and
+   the options used in `yourss-share.js` if the API moved: `encodeQR(text, "raw", {ecc, border})` and
+   `decodeQR(image, {effort, timeLimit})`.
+5. `just check`, `just test`, then in a browser: export, save the image of the QR code, import it. `ecc: "low"` must keep 2953 bytes.
+
 ## Conventions
 
 - Python follows the `seb-python` skill: `uv` for everything, ruff at 120 columns, mypy strict,
   comments of one or two lines, code and documentation in English.
 - A setting is a `YOURSS_*` variable declared in `AppSettings`, documented in the README table and
   mirrored by a Helm value with the same default.
-- Front-end: every command is a `[data-action]` element handled in `yourss.js` (the entry module;
-  `yourss-core.js`, `yourss-watched.js`, `yourss-player.js` and `yourss-listen.js` are its imports), CSS classes are
+- Front-end: every command is a `[data-action]` element handled in `yourss.js` (the entry module,
+  its imports are the other `yourss-*.js`, listed in its header and in `base.jinja-html`), CSS classes are
   prefixed `yourss-`, themes are sets of CSS variables selected by `<html data-theme>`. Anything
   a visitor can tune is a browser setting, not a server one. The only inline script, in the head of
   `base.jinja-html`, applies what must act before first paint: the theme, the Frame thumbnails

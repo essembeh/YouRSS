@@ -13,7 +13,8 @@ from fastapi.security import HTTPBasic
 from loguru import logger
 from pydantic_yaml import parse_yaml_raw_as
 
-from .schema import Page, PasswordMethod, User, UsersConfig
+from .schema import PasswordMethod, User, UsersConfig
+from .settings import current_config
 
 security = HTTPBasic(auto_error=False)
 argon2hasher = PasswordHasher()
@@ -66,8 +67,6 @@ async def verify_password(user: User, value: str) -> bool:
 
 def read_config() -> UsersConfig | None:
     """The users file; none without a file or when it cannot be read."""
-    from .settings import current_config
-
     if current_config.users_file is None or not current_config.users_file.exists():
         return None
     try:
@@ -91,8 +90,6 @@ def login_signature(user: User, expiry: int) -> str:
 
 
 def login_token(user: User, now: float | None = None) -> str:
-    from .settings import current_config
-
     expiry = int((time() if now is None else now) + current_config.login_ttl.total_seconds())
     return f"{expiry}.{login_signature(user, expiry)}"
 
@@ -120,11 +117,6 @@ class UnknownUser(Exception):
 
 def find_user(username: str, config: UsersConfig | None = Depends(read_config)) -> User | None:
     return next((user for user in config.users if user.name == username), None) if config else None
-
-
-def find_page(page: str, config: UsersConfig | None = Depends(read_config)) -> Page | None:
-    """A page published under this name; the others are only served inside their user."""
-    return config.public_page(page) if config else None
 
 
 async def get_auth_user(request: Request, user: User | None = Depends(find_user)) -> User:

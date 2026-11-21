@@ -1,61 +1,268 @@
+import hashlib
+import json
 import re
+from urllib.parse import quote
 
 from bs4 import BeautifulSoup
+from fastapi import Request
 from httpx import AsyncClient, BasicAuth
-from pytest import MonkeyPatch, mark
+from pydantic import TypeAdapter, ValidationError
+from pytest import MonkeyPatch, mark, raises
 
 from tests.sample import sample_playlist
+from yourss.routers.jinja import link_prefix
+from yourss.routers.schema import FolderName
 from yourss.routers.utils import next_page_url
 from yourss.settings import current_config, static_folder
 from yourss.youtube import ChannelPage, ChannelTab, YoutubeApi
+from yourss.youtube.utils import CHANNEL_PATTERN, PLAYLIST_PATTERN
 
 # What htmx sends with each of its requests
 HTMX = {"HX-Request": "true"}
+CHANNEL = "UCVooVnzQxPSTXTMzSi1s6uw"
+PLAYLIST_ID = "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
 
 
-async def test_home(client: AsyncClient) -> None:
-    # The home page is the tutorial: an editable page without any channel
-    resp = await client.get("/")
+async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "max_page_items", 7)
+    for path in ("/", "/?f=unknown-here", "/?f=Mes%20vid%C3%A9os&c=UCxxx"):
+        resp = await client.get(path)
+        assert resp.status_code == 200
+        soup = BeautifulSoup(resp.text, features="html.parser")
+        assert soup.body is not None and soup.body["data-page-max"] == "7"
+        assert len(soup.select("#yourss-export .yourss-export-tile[data-action^=export-]")) == 3
+        assert soup.select_one("input#yourss-import-file[type=file]") is not None
+        # The start is in the content, a folder is loaded over it: an add form, the demo, the themes
+        (start,) = soup.select("#yourss-content > section#yourss-start-page[hidden]")
+        assert start.select("form.yourss-add-form") and start.select("[data-action=new-folder]")
+        (demo,) = start.select("[data-action=use-demo]")
+        assert len(str(demo["data-ids"]).split(",")) == 4
+        themes = start.select('[data-action="set-theme"]')
+        assert [str(el["data-value"]) for el in themes] == ["neon", "dark", "light"]
+        assert soup.select_one("#yourss-add") is not None
+        # An avatar in the sidebar and in the top bar, in place of the settings; their menu is a child of body
+        assert len(soup.select('.yourss-sidebar-head [data-action="page-menu"]')) == 1
+        assert len(soup.select('.yourss-topbar [data-action="page-menu"]')) == 1
+        assert soup.select(".yourss-settings-btn") == []
+        menus = {str(menu["id"]): menu for menu in soup.select("body > .yourss-account-menu")}
+        assert [[str(item["data-action"]) for item in menu.select("[role=menuitem]")] for menu in menus.values()] == [
+            ["export", "import", "settings", "shortcuts"],
+            ["rename-folder", "move-folder", "move-folder", "remove-folder"],
+        ]
+        assert soup.select_one("dialog#yourss-folder-dialog form.yourss-folder-form input[name=name]") is not None
+        assert len(soup.select('.yourss-folder-steps [data-action="new-folder"]')) == 1
+        assert soup.select('#yourss-settings :is([data-action^="export"], [data-action="import"])') == []
+        # The folders come from the browser: only the empty row to clone is served
+        assert soup.select("nav details.yourss-folder") == []
+        assert "yourss-folder-template" in resp.text
+
+
+# The library is served as published on npm, never edited: to update with it (CLAUDE.md, "Vendored libraries")
+QR_LIBRARY = {
+    "/static/qr-0.7.2/index.js": "3e3d38c37ecc5691b1edcc5b0dd6882b78280dc7f2130168bd7df074d1b21e47",
+    "/static/qr-0.7.2/decode.js": "9d7c0bb9a53cf58db5499b437a92512847d560d2ac20eebfb17b1e3820552f29",
+    "/static/qr-0.7.2/LICENSE-MIT": "07a9f887e9215644439b808628b09f8eece932d79130ff563f958f3a1783e684",
+}
+
+
+async def test_qr_library(client: AsyncClient) -> None:
+    page = (await client.get("/")).text
+    for path, sha256 in QR_LIBRARY.items():
+        resp = await client.get(path)
+        assert resp.status_code == 200 and hashlib.sha256(resp.content).hexdigest() == sha256
+        if path.endswith(".js"):
+            assert f'": "{path}"' in page and "javascript" in resp.headers["content-type"]
+
+
+def test_rules_of_the_page_are_the_same_in_the_browser() -> None:
+    """No build step shares them: the rules of yourss-page.js mirror those of the server (routers/schema.py)."""
+    script = (static_folder / "yourss-page.js").read_text()
+    (limit,) = re.findall(r"^const NAME_LENGTH = (\d+)$", script, re.M)
+    assert r"const FORBIDDEN = /[/\\;:,\p{Cc}\p{Cs}]/u" in script
+    name = TypeAdapter(FolderName)
+    for refused in ("", "a" * (int(limit) + 1), ".", "..", *"/\\;:,\x07"):
+        with raises(ValidationError):
+            name.validate_python(refused)
+    assert name.validate_python("a" * int(limit))
+    (pattern,) = re.findall(r"^const SUBSCRIPTION = /(.*)/$", script, re.M)
+    for value in (CHANNEL, PLAYLIST_ID, CHANNEL[:-1], PLAYLIST_ID + "a", "@JonnyGiger", "FL" + "a" * 22, ""):
+        server = bool(re.fullmatch(f"{CHANNEL_PATTERN}|{PLAYLIST_PATTERN}", value))
+        assert bool(re.fullmatch(pattern, value, re.ASCII)) is server
+
+
+async def test_history_miss_does_not_send_the_address(client: AsyncClient) -> None:
+    # htmx would send the fragment of an exported page, the folders, with its history request
+    soup = BeautifulSoup((await client.get("/")).text, "html.parser")
+    (meta,) = soup.select("meta[name=htmx-config]")
+    assert json.loads(str(meta["content"]))["refreshOnHistoryMiss"] is True
+
+
+async def test_every_module_is_in_the_import_map(client: AsyncClient) -> None:
+    soup = BeautifulSoup((await client.get("/")).text, "html.parser")
+    (importmap,) = soup.select("script[type=importmap]")
+    imports = json.loads(importmap.get_text())["imports"]
+    modules = {path.stem.replace("-", "/", 1) for path in static_folder.glob("yourss-*.js")}
+    assert set(imports) == modules | {"yourss/qr", "yourss/qr-decode"}
+    for path in imports.values():
+        assert (await client.get(path)).status_code == 200
+
+
+async def test_own_folder_fragment(client: AsyncClient) -> None:
+    channel = "UCVooVnzQxPSTXTMzSi1s6uw"
+    resp = await client.get(f"/htmx/folder/music?ids={channel}", headers=HTMX)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
-    assert soup.body is not None and soup.body["data-page-names"] == ""
-    assert soup.find("form", class_="yourss-add-form") is not None
-    themes = soup.select('.yourss-home-themes [data-action="set-theme"]')
-    assert [str(el["data-value"]) for el in themes] == ["neon", "dark", "light"]
-    # The demo page is a plain subscription list
-    demo = soup.find("a", id="yourss-demo")
-    assert demo is not None
-    resp = await client.get(str(demo["href"]))
+    assert soup.select_one('[data-folder-page="music"]') is not None
+    assert soup.select_one('ul[data-folder-list="music"][hx-swap-oob="true"]') is not None
+    remove = soup.select_one('button[data-action="remove-channel"]')
+    assert remove is not None and remove["data-id"] == channel
+    link = soup.select_one(f'li[data-channel-id="{channel}"] a')
+    assert link is not None and link["href"] == f"/?f=music&c={channel}"
+
+
+async def test_own_folder_free_name(client: AsyncClient) -> None:
+    name = 'Vidéos & "live" 👨‍👩‍👧 100%'
+    address = quote(name, safe="")
+    resp = await client.get(f"/htmx/folder/{address}?ids={CHANNEL}", headers=HTMX)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
-    assert soup.body is not None and len(str(soup.body["data-page-names"]).split(",")) == 4
+    (page,) = soup.select("[data-folder-page]")
+    assert page["data-folder-page"] == name
+    link = soup.select_one(f'li[data-channel-id="{CHANNEL}"] a')
+    assert link is not None and link["href"] == f"/?f={address}&c={CHANNEL}"
+    # The same menu on both kinds of pages, the settings in it
+    other = BeautifulSoup((await client.get("/u/alice")).text, features="html.parser")
+    assert other.select(".yourss-account-btn") and other.select(".yourss-settings-btn") == []
 
 
-async def test_page_is_editable(client: AsyncClient) -> None:
-    # Duplicates are dropped and the order is kept
-    resp = await client.get("/UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA,UCVooVnzQxPSTXTMzSi1s6uw")
+async def test_own_empty_folder_asks_nothing(client: AsyncClient) -> None:
+    resp = await client.get("/htmx/folder/empty", headers=HTMX)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
-    assert soup.body is not None
-    assert soup.body["data-page-names"] == "UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA"
-    assert len(soup.find_all("button", attrs={"data-action": "remove-channel"})) == 2
+    (form,) = soup.select('[data-folder-page="empty"] form.yourss-add-form')
+    assert form["data-folder"] == "empty"
 
 
-async def test_page_is_read_only(client: AsyncClient) -> None:
-    resp = await client.get("/p/fun")
+async def test_own_folder_with_failures(client: AsyncClient) -> None:
+    unknown = ["PL" + "A" * 32, "UC" + "A" * 22]
+    ids = ",".join([PLAYLIST_ID, CHANNEL, "UCQsmxaMzYr76Yd1iqMEq8TA", *unknown])
+    resp = await client.get(f"/htmx/folder/mixed?ids={ids}", headers=HTMX)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
-    # A page has no folders to step through
-    assert soup.select(".yourss-folder-steps") == []
-    assert soup.body is not None and not soup.body.has_attr("data-page-names")
-    # No application route in the links: everything points to Youtube
-    assert "/proxy/" not in resp.text
-    assert soup.find("button", attrs={"data-action": "remove-channel"}) is None
-    copy = soup.find("a", class_="yourss-copy-page")
-    assert copy is not None and str(copy["href"]).startswith("/UC")
-    # A user page holds playlists too: listed, opened inside the page, not removable
-    playlist = soup.find("li", class_="yourss-playlist")
-    assert playlist is not None and playlist["data-playlist-id"] == "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
+    videos = [str(div["data-video-id"]) for div in soup.select(".yourss-video")]
+    # Each video is listed once, a channel and its playlist side by side
+    assert len(videos) == len(set(videos)) > 30
+    failed = soup.find_all("li", class_="is-failed")
+    # Unnamed entries are listed last, by raw id
+    assert [str(li.get("data-channel-id") or li.get("data-playlist-id")) for li in failed] == unknown
+    (notice,) = soup.find_all("div", class_="is-warning")
+    assert "2 of 5 subscriptions could not be refreshed." in notice.get_text()
+    assert len(notice.find_all("li")) == 2
+    # A click on a failed entry is a retry
+    assert all(a["hx-sync"] == "#yourss-content:replace" for li in failed for a in li.find_all("a"))
+    assert len(soup.select("button[data-action=remove-channel]")) == 5
+
+
+async def test_both_pages_have_the_same_frame(client: AsyncClient) -> None:
+    def frame(html: str) -> list[str]:
+        soup = BeautifulSoup(html, "html.parser")
+        # What a visitor edits is the only difference: their folders, and the commands on them
+        for editable in soup.select(".yourss-nav, #yourss-page-menu, dialog, template, main"):
+            editable.decompose()
+        return [f"{tag.name}.{'.'.join(tag.get('class') or [])}" for tag in soup.select("header *, aside *")]
+
+    home, user = [(await client.get(path)).text for path in ("/", "/u/alice")]
+    assert frame(home) == frame(user) and "button.yourss-brand.yourss-brand-menu" in frame(user)
+    menus = [BeautifulSoup(html, "html.parser").select("#yourss-page-menu [data-action]") for html in (home, user)]
+    assert [[str(item["data-action"]) for item in menu] for menu in menus] == [
+        ["export", "import", "settings", "shortcuts"],
+        ["add-user", "settings", "shortcuts"],
+    ]
+
+
+async def test_user_config(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    resp = await client.get("/u/alice/config")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["version"] == 1 and body["missing"] == []
+    assert [folder["name"] for folder in body["folders"]] == FOLDERS
+    # What the browser accepts: ids only, each once
+    for folder in body["folders"]:
+        assert TypeAdapter(FolderName).validate_python(folder["name"])
+        assert folder["channels"] and len(set(folder["channels"])) == len(folder["channels"])
+        assert all(re.fullmatch(f"{CHANNEL_PATTERN}|{PLAYLIST_PATTERN}", name) for name in folder["channels"])
+    assert CHANNEL in body["folders"][0]["channels"]
+
+    async def failing(self: YoutubeApi, name: str) -> None:
+        raise RuntimeError("down")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(YoutubeApi, "get_channel", failing)
+        body = (await client.get("/u/alice/config")).json()
+        assert body["missing"] == ["@ben-j", "@JonnyGiger"]
+        assert body["folders"][0]["channels"] == ["UCOaAb5oXQ9x2hSmINrffWBQ", PLAYLIST_ID]
+
+    assert (await client.get("/u/unknown/config")).status_code == 404
+    monkeypatch.setattr(current_config, "custom_pages_enabled", False)
+    assert (await client.get("/u/alice/config")).status_code == 403
+    assert "add-user" not in (await client.get("/u/alice")).text
+
+
+async def test_user_folders_behind_the_password(client: AsyncClient) -> None:
+    resp = await client.get("/u/bob/config")
+    assert resp.status_code == 401 and "UC" not in resp.text.split("<main")[1]
+    assert (await client.get("/u/bob/config", auth=BasicAuth("bob", "nope"))).status_code == 401
+    # The cookie of the login form reaches it
+    await client.post("/u/bob", data={"password": "foo"})
+    resp = await client.get("/u/bob/config")
+    assert resp.status_code == 200 and [folder["name"] for folder in resp.json()["folders"]] == ["Homepage"]
+    await client.post("/u/bob", data={"logout": "1"})
+    assert (await client.get("/u/bob/config")).status_code == 401
+
+
+async def test_custom_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "custom_pages_enabled", False)
+    for path in ("/", "/?f=Homepage"):
+        resp = await client.get(path)
+        assert resp.status_code == 403 and "Custom pages are disabled" in resp.text
+        assert "data-own-page" not in resp.text
+    assert (await client.get("/api/resolve", params={"q": CHANNEL})).status_code == 403
+    assert (await client.get(f"/htmx/folder/music?ids={CHANNEL}", headers=HTMX)).status_code == 403
+    # The users remain
+    resp = await client.get("/u/alice?f=Homepage")
+    assert resp.status_code == 200 and "remove-channel" not in resp.text
+
+
+@mark.parametrize("enabled", [True, False])
+@mark.parametrize("path", ["/wp-login.php", "/p/fun", f"/{CHANNEL}", f"/{CHANNEL},{CHANNEL}", "/a/b/c"])
+async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path: str, enabled: bool) -> None:
+    monkeypatch.setattr(current_config, "custom_pages_enabled", enabled)
+    resp = await client.get(path)
+    assert resp.status_code == 404 and "This page does not exist" in resp.text
+    # No way to a home page that would be refused
+    assert ("yourss-empty-action" in resp.text) is enabled
+
+
+@mark.parametrize(
+    "path,http_status",
+    [
+        ("/htmx/folder/music?ids=nope", 422),  # not an id
+        ("/htmx/folder/music?ids=@JonnyGiger", 422),  # a handle is resolved when it is added
+        # Not a folder name
+        ("/htmx/folder/a%3Bb", 422),
+        ("/htmx/folder/a%5Cb", 422),
+        ("/htmx/folder/bell%07", 422),
+        ("/htmx/folder/" + "a" * 33, 422),
+    ],
+)
+async def test_own_folder_refused(client: AsyncClient, path: str, http_status: int) -> None:
+    assert (await client.get(path, headers=HTMX)).status_code == http_status
+
+
+async def test_own_folder_limit(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "max_page_items", 1)
+    ids = "UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA"
+    assert (await client.get(f"/htmx/folder/music?ids={ids}", headers=HTMX)).status_code == 422
 
 
 @mark.parametrize(
@@ -85,7 +292,7 @@ async def test_watch(client: AsyncClient) -> None:
 
 async def test_user(client: AsyncClient) -> None:
     # Bob's password is foo, it protects the user and its folders
-    for path in ("/u/bob", "/u/bob/Homepage"):
+    for path in ("/u/bob", "/u/bob?f=Homepage"):
         resp = await client.get(path)
         assert resp.status_code == 401
         resp = await client.get(path, auth=BasicAuth("bob", "password"))
@@ -106,67 +313,13 @@ async def test_user(client: AsyncClient) -> None:
         resp = await client.get(path, headers=HTMX)
         assert resp.status_code == 404
     # An unknown user is a page, not a JSON detail
-    for path in ("/u/unknown", "/u/unknown/fun"):
+    for path in ("/u/unknown", "/u/unknown?f=fun"):
         resp = await client.get(path)
         assert resp.status_code == 404 and resp.headers["content-type"].startswith("text/html")
         assert "This user does not exist" in resp.text
 
-    # A page not published has no address of its own, it is read inside its user
-    resp = await client.get("/p/cards")
-    assert resp.status_code == 404
-    resp = await client.get("/u/alice/Cards")
+    resp = await client.get("/u/alice?f=Cards")
     assert resp.status_code == 200
-    # A public page is served under its published name, without the password of its user
-    resp = await client.get("/p/skate")
-    assert resp.status_code == 200
-    assert "<title>YouRSS - /p/skate</title>" in resp.text
-    resp = await client.get("/p/podcast")
-    assert resp.status_code == 404
-
-
-async def test_page_content(client: AsyncClient) -> None:
-    names = [
-        "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk",  # a playlist
-        "UCVooVnzQxPSTXTMzSi1s6uw",  # a channel
-        "UCQsmxaMzYr76Yd1iqMEq8TA",  # another channel
-    ]
-    resp = await client.get("/" + ",".join(names))
-    assert resp.status_code == 200
-
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    assert len(soup.find_all("div", id=re.compile(r"^yourss-video-"))) > 30
-
-
-async def test_page_content_invalid_names(client: AsyncClient) -> None:
-    names = [
-        "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk",  # a playlist
-        "UCVooVnzQxPSTXTMzSi1s6uw",  # a channel
-        "UCQsmxaMzYr76Yd1iqMEq8TA",  # another channel
-        "UCAAAAAAAAAAAAAAAAAAAAAA",  # an unknown channel
-        "PLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",  # an unknown playlist
-        "foobar",  # an invalid name
-    ]
-    # An item which is not an id: the address is not a page, nothing is fetched
-    resp = await client.get("/" + ",".join(names))
-    assert resp.status_code == 404
-    assert "This page does not exist" in resp.text
-
-    # Well formed but unknown ids stay in the sidebar, marked, and the page tells it in one line
-    resp = await client.get("/" + ",".join(names[:-1]))
-    assert resp.status_code == 200
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    assert len(soup.find_all("div", id=re.compile(r"^yourss-video-"))) > 30
-    assert soup.find("div", class_="yourss-error") is None
-    failed = soup.find_all("li", class_="is-failed")
-    # Unnamed entries are listed last, by raw id
-    assert [str(li.get("data-channel-id") or li.get("data-playlist-id")) for li in failed] == sorted(names[3:5])
-    assert all(li.find("span", class_="is-failed") is not None for li in failed)
-    (notice,) = soup.find_all("div", class_="is-warning")
-    assert "2 of 5 subscriptions could not be refreshed." in notice.get_text()
-    assert len(notice.find_all("li")) == 2
-    # A click on a failed entry is a retry: it aborts the request in flight and shows the failure state on error
-    assert all(a["hx-sync"] == "#yourss-content:replace" for li in failed for a in li.find_all("a"))
-    assert soup.find("template", id="yourss-failed-template") is not None
 
 
 @mark.parametrize("path", ["/foo", "/foo,UCVooVnzQxPSTXTMzSi1s6uw"])
@@ -190,7 +343,7 @@ async def test_user_without_folder(client: AsyncClient) -> None:
     assert soup.select("details.yourss-folder li") == []
     assert soup.select("#yourss-content .yourss-video") == []
     (row,) = soup.select("details[data-folder=Cards] > summary")
-    assert row["hx-get"] == "/u/alice/Cards" and row["hx-push-url"] == "/u/alice/Cards"
+    assert row["hx-get"] == "/u/alice?f=Cards" and row["hx-push-url"] == "/u/alice?f=Cards"
     # A user offers no flat copy
     assert soup.select("a.yourss-copy-page") == []
     # The sidebar steps through the folders, each row has its icon, closed and open
@@ -203,7 +356,7 @@ async def test_user_without_folder(client: AsyncClient) -> None:
 
 
 async def test_user_folder(client: AsyncClient) -> None:
-    resp = await client.get("/u/alice/Homepage")
+    resp = await client.get("/u/alice?f=Homepage")
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, "html.parser")
     (title,) = soup.select("title")
@@ -212,30 +365,32 @@ async def test_user_folder(client: AsyncClient) -> None:
     assert [str(folder["data-folder"]) for folder in soup.select("details.yourss-folder[open]")] == ["Homepage"]
     links = [str(a["hx-push-url"]) for a in soup.select("ul[data-folder-list=Homepage] a")]
     assert len(links) == 4
-    assert all(link.startswith("/u/alice/Homepage?c=UC") or link.startswith("/u/alice/Homepage?p=PL") for link in links)
+    assert all(
+        link.startswith("/u/alice?f=Homepage&c=UC") or link.startswith("/u/alice?f=Homepage&p=PL") for link in links
+    )
     assert soup.select("ul[data-folder-list=Cards] li") == []
     assert soup.select("#yourss-content [data-folder-page=Homepage] .yourss-video")
     # The channel link of a card keeps the folder
     cards = {str(a["hx-push-url"]) for a in soup.select(".yourss-video a.yourss-video-channel")}
-    assert cards and all(link.startswith("/u/alice/Homepage?c=UC") for link in cards)
+    assert cards and all(link.startswith("/u/alice?f=Homepage&c=UC") for link in cards)
 
     # A hidden page is served inside the user, the title names the user only
-    resp = await client.get("/u/alice/Cards")
+    resp = await client.get("/u/alice?f=Cards")
     (title,) = BeautifulSoup(resp.text, "html.parser").select("title")
     assert title.get_text() == "YouRSS - /u/alice"
 
-    for unknown in ("unknown", "a" * 33, "podcast/more"):
-        resp = await client.get(f"/u/alice/{unknown}")
+    for unknown in ("unknown", "a" * 33, "podcast/more", "<b>"):
+        resp = await client.get("/u/alice", params={"f": unknown})
         assert resp.status_code == 404
         assert unknown not in resp.text
     # A page the user does not hold
-    resp = await client.get("/u/bob/cards", auth=BasicAuth("bob", "foo"))
+    resp = await client.get("/u/bob?f=cards", auth=BasicAuth("bob", "foo"))
     assert resp.status_code == 404
 
 
 async def test_user_folder_fragment(client: AsyncClient) -> None:
     # Same address, the header of htmx: the fragment. Its links name its folder, not the page the visitor comes from
-    resp = await client.get("/u/alice/Homepage", headers=HTMX | {"HX-Current-URL": "http://test/u/alice/Podcast"})
+    resp = await client.get("/u/alice?f=Homepage", headers=HTMX | {"HX-Current-URL": "http://test/u/alice?f=Podcast"})
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, "html.parser")
     assert soup.select("html") == []
@@ -243,23 +398,60 @@ async def test_user_folder_fragment(client: AsyncClient) -> None:
     assert title.get_text() == "YouRSS - /u/alice"
     assert soup.select("[data-folder-page=Homepage] div.yourss-video")
     cards = {str(a["hx-push-url"]) for a in soup.select(".yourss-video a.yourss-video-channel")}
-    assert cards and all(link.startswith("/u/alice/Homepage?c=UC") for link in cards)
+    assert cards and all(link.startswith("/u/alice?f=Homepage&c=UC") for link in cards)
     (entries,) = soup.select("ul#yourss-folder-list-Homepage")
     assert entries["hx-swap-oob"] == "true"
     links = [str(a["hx-push-url"]) for a in entries.select("a")]
     assert len(links) == 4
-    assert all(link.startswith("/u/alice/Homepage?c=UC") or link.startswith("/u/alice/Homepage?p=PL") for link in links)
+    assert all(
+        link.startswith("/u/alice?f=Homepage&c=UC") or link.startswith("/u/alice?f=Homepage&p=PL") for link in links
+    )
     (status,) = soup.select("div#yourss-fetch-status")
     assert status["hx-swap-oob"] == "true"
 
 
 @mark.parametrize(
+    "address,location",
+    [
+        ("/u/alice/", "/u/alice"),
+        ("/u/alice/?f=Cards&listen", "/u/alice?f=Cards&listen"),
+        ("/u/bob/", "/u/bob"),
+        # No route without the slash either
+        ("/u/alice/Cards/", None),
+        ("/u/alice/Cards", None),
+        ("/u/%2F%2Fevil.tld/", None),
+        ("/u//", None),
+    ],
+)
+async def test_trailing_slash(client: AsyncClient, address: str, location: str | None) -> None:
+    resp = await client.get(address)
+    if location is None:
+        assert resp.status_code == 404 and "This page does not exist" in resp.text
+    else:
+        assert resp.status_code == 307 and resp.headers["location"] == f"{client.base_url}{location}"
+
+
+@mark.parametrize(
+    "current, prefix",
+    [
+        ("http://test/u/alice?f=Music&c=UCx", "/u/alice?f=Music&"),
+        ("http://test/?f=a%26b%20%22&p=PLx", "/?f=a%26b%20%22&"),
+        ("http://test//evil.example?f=x", "/?f=x&"),
+        ("http://test/", "/?"),
+    ],
+)
+def test_link_prefix_keeps_the_folder(current: str, prefix: str) -> None:
+    headers = [(b"hx-current-url", current.encode())]
+    assert link_prefix(Request({"type": "http", "headers": headers})) == prefix
+
+
+@mark.parametrize(
     "path, http_status",
     [
-        ("/u/alice/unknown", 404),
-        ("/u/bob/cards", 401),  # bob is protected: the password first
-        ("/u/unknown/fun", 404),
-        ("/u/bob/Homepage", 401),  # the password of the user protects its fragments, before any 404
+        ("/u/alice?f=unknown", 404),
+        ("/u/bob?f=cards", 401),  # bob is protected: the password first
+        ("/u/unknown?f=fun", 404),
+        ("/u/bob?f=Homepage", 401),  # the password of the user protects its fragments, before any 404
     ],
 )
 async def test_user_folder_fragment_refused(client: AsyncClient, path: str, http_status: int) -> None:
@@ -277,9 +469,6 @@ async def test_apple_touch_icon_at_the_root(client: AsyncClient, path: str) -> N
     assert resp.content == (static_folder / "icons" / "apple-touch-icon.png").read_bytes()
     page = await client.get("/")
     assert '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />' in page.text
-
-
-CHANNEL = "UCVooVnzQxPSTXTMzSi1s6uw"
 
 
 @mark.parametrize(
@@ -314,38 +503,6 @@ async def test_page_address_is_strict(client: AsyncClient, path: str, monkeypatc
     # Nothing of the address is echoed back
     assert "alert(1)" not in resp.text
     assert "set-cookie" not in resp.headers
-
-
-async def test_page_address_documentation() -> None:
-    from yourss.main import create_app
-
-    schema = create_app(api_docs=True).openapi()
-    (parameter,) = schema["paths"]["/{subscriptions}"]["get"]["parameters"]
-    assert parameter["name"] == "subscriptions"
-    assert parameter["schema"]["pattern"] == (
-        "^(?:UC[A-Za-z0-9_-]{22}|PL[A-Za-z0-9_-]{32})(?:,(?:UC[A-Za-z0-9_-]{22}|PL[A-Za-z0-9_-]{32}))*$"
-    )
-    assert "YOURSS_MAX_PAGE_ITEMS" in parameter["description"]
-
-
-async def test_page_items_are_limited(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    assert current_config.max_page_items == 12
-    monkeypatch.setattr(current_config, "max_page_items", 2)
-    channels = ["UCVooVnzQxPSTXTMzSi1s6uw", "UCQsmxaMzYr76Yd1iqMEq8TA", "UCBqd6fLWpemEM2o5wlNDUfw"]
-
-    # Duplicates do not count
-    resp = await client.get("/" + ",".join([*channels[:2], channels[0]]))
-    assert resp.status_code == 200
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    assert soup.body is not None and soup.body["data-page-max"] == "2"
-
-    resp = await client.get("/" + ",".join(channels))
-    assert resp.status_code == 422
-    assert "at most 2" in resp.text
-
-    # A user page is chosen by the administrator: it is not limited
-    resp = await client.get("/p/fun")
-    assert resp.status_code == 200
 
 
 @mark.parametrize(
@@ -433,39 +590,6 @@ async def test_api_resolve_from_video(client: AsyncClient) -> None:
     assert resp.json()["id"] == channel
 
 
-async def test_custom_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setattr(current_config, "custom_pages_enabled", False)
-
-    # The home page and the multi channel pages are an error page
-    for path in ("/", "/UCVooVnzQxPSTXTMzSi1s6uw"):
-        resp = await client.get(path)
-        assert resp.status_code == 403
-        assert "Custom pages are disabled" in resp.text
-        assert "data-page-names" not in resp.text
-    resp = await client.get("/api/resolve", params={"q": "UCVooVnzQxPSTXTMzSi1s6uw"})
-    assert resp.status_code == 403
-
-    # Too many ids is a custom page as well
-    resp = await client.get("/" + ",".join(["UCVooVnzQxPSTXTMzSi1s6uw"] * (current_config.max_page_items + 1)))
-    assert resp.status_code == 403
-
-    # User pages remain, without the way to a custom copy
-    resp = await client.get("/p/fun")
-    assert resp.status_code == 200
-    assert "yourss-copy-page" not in resp.text
-
-
-@mark.parametrize("enabled", [True, False])
-async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, enabled: bool) -> None:
-    # Not a list of ids: a 404, never the 403 of the custom pages
-    monkeypatch.setattr(current_config, "custom_pages_enabled", enabled)
-    for path in ("/wp-login.php", "/.env", "/sitemap.xml"):
-        resp = await client.get(path)
-        assert resp.status_code == 404
-        assert "This page does not exist" in resp.text
-        assert ("the form of the home page" in resp.text) is enabled
-
-
 async def test_favicon(client: AsyncClient) -> None:
     resp = await client.get("/favicon.ico")
     assert resp.status_code == 200
@@ -479,7 +603,7 @@ async def test_no_robots(client: AsyncClient) -> None:
     assert resp.headers["content-type"].startswith("text/plain")
     assert resp.text == "User-agent: *\nDisallow: /\n"
     # A page linked elsewhere is not indexed either, the login form of a user included
-    for path in ("/", "/p/fun", "/u/bob"):
+    for path in ("/", "/?f=Homepage", "/u/bob"):
         resp = await client.get(path)
         assert BeautifulSoup(resp.text, "html.parser").select('meta[name=robots][content="noindex"]')
 
@@ -504,9 +628,6 @@ async def test_htmx_routes_only_answer_htmx(client: AsyncClient) -> None:
     assert resp.status_code == 404
 
 
-PLAYLIST_ID = "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
-
-
 @mark.parametrize("query", [PLAYLIST_ID, f"https://www.youtube.com/playlist?list={PLAYLIST_ID}&si=abc"])
 async def test_api_resolve_playlist(client: AsyncClient, query: str) -> None:
     resp = await client.get("/api/resolve", params={"q": query})
@@ -516,23 +637,6 @@ async def test_api_resolve_playlist(client: AsyncClient, query: str) -> None:
 
     resp = await client.get("/api/resolve", params={"q": "PL" + "A" * 32})
     assert resp.status_code == 404
-
-
-async def test_page_lists_what_its_address_names(client: AsyncClient) -> None:
-    # The owner of the playlist is not a subscription: only the playlist is listed, and can be removed
-    resp = await client.get(f"/{PLAYLIST_ID}")
-    assert resp.status_code == 200
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    assert soup.find_all("li", class_="yourss-channel") == []
-    removable = [str(button["data-id"]) for button in soup.find_all("button", attrs={"data-action": "remove-channel"})]
-    assert removable == [PLAYLIST_ID]
-
-    # With its channel next to it, each video is listed once
-    resp = await client.get(f"/{PLAYLIST_ID},UCVooVnzQxPSTXTMzSi1s6uw")
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    ids = [str(div["data-video-id"]) for div in soup.find_all("div", class_="yourss-video")]
-    assert len(ids) == len(set(ids)) > 15
-    assert len(soup.find_all("button", attrs={"data-action": "remove-channel"})) == 2
 
 
 async def test_htmx_playlist(client: AsyncClient) -> None:
@@ -585,22 +689,13 @@ async def test_htmx_playlist_tabs(client: AsyncClient) -> None:
 
 async def test_htmx_playlist_next_page(client: AsyncClient) -> None:
     page = await YoutubeApi().get_playlist_videos("UUVooVnzQxPSTXTMzSi1s6uw")
-    url = next_page_url(page.continuation, playlist=True)
-    assert url is not None and "playlist=True" in url
+    url = next_page_url(page.continuation, "playlist")
+    assert url is not None and "kind=playlist" in url
     resp = await client.get(url, headers=HTMX)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
     ids = {str(div["data-video-id"]) for div in soup.select(".yourss-video")}
     assert ids and not ids & {video.video_id for video in page.videos}
-
-
-async def test_handle_in_address_points_to_the_add_form(client: AsyncClient) -> None:
-    resp = await client.get("/@JonnyGiger")
-    assert resp.status_code == 404
-    assert "use the form of the home page" in resp.text
-    soup = BeautifulSoup(resp.text, features="html.parser")
-    action = soup.find("a", class_="yourss-empty-action")
-    assert action is not None and action["href"] == "/"
 
 
 async def test_avatar_redirects_to_youtube(client: AsyncClient) -> None:
@@ -626,10 +721,10 @@ async def test_avatar_falls_back_on_the_initial(client: AsyncClient) -> None:
 
 
 async def test_pages_are_compressed_on_request(client: AsyncClient) -> None:
-    resp = await client.get("/u/alice/Homepage", headers={"Accept-Encoding": "gzip", "HX-Request": "true"})
+    resp = await client.get("/u/alice?f=Homepage", headers={"Accept-Encoding": "gzip", "HX-Request": "true"})
     assert resp.status_code == 200 and resp.headers["content-encoding"] == "gzip"
     assert int(resp.headers["content-length"]) < len(resp.content) / 5  # the body is decompressed by the client
-    plain = await client.get("/u/alice/Homepage", headers={"Accept-Encoding": "identity"})
+    plain = await client.get("/u/alice?f=Homepage", headers={"Accept-Encoding": "identity"})
     assert plain.status_code == 200 and "content-encoding" not in plain.headers
 
 
@@ -642,7 +737,7 @@ async def test_htmx_channel_playlists_tab(client: AsyncClient) -> None:
     assert not tabs["Playlists"].has_attr("data-no-listen")
 
     # MIT OpenCourseWare: hundreds of playlists and courses, 30 per page
-    headers = HTMX | {"HX-Current-URL": "http://test/u/alice/Music"}
+    headers = HTMX | {"HX-Current-URL": "http://test/u/alice?f=Music"}
     resp = await client.get("/htmx/playlists/UCEBb1b_L6zDS3xTUrIALZOw", headers=headers)
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
@@ -653,7 +748,7 @@ async def test_htmx_channel_playlists_tab(client: AsyncClient) -> None:
     playlist = str(cards[0]["data-playlist-id"])
     (link,) = cards[0].select("a.yourss-media")
     assert link["hx-get"] == f"/htmx/playlist/{playlist}?tab=all&channel={mit}"
-    assert link["hx-push-url"] == link["href"] == f"/u/alice/Music?c={mit}&p={playlist}"
+    assert link["hx-push-url"] == link["href"] == f"/u/alice?f=Music&c={mit}&p={playlist}"
     assert cards[-1].has_attr("hx-get") and f"owner={mit}" in str(cards[-1]["hx-get"])
 
     resp = await client.get(str(cards[-1]["hx-get"]), headers=headers)
@@ -673,7 +768,7 @@ async def test_htmx_channel_playlists_tab(client: AsyncClient) -> None:
     assert crumb["data-channel-playlist"] == playlist and crumb.select_one(".yourss-crumb-title")
     (back,) = crumb.select("a.yourss-crumb-back")
     assert back["hx-get"] == f"/htmx/channel/{mit}?tab=playlists"
-    assert back["hx-push-url"] == back["href"] == f"/u/alice/Music?c={mit}"
+    assert back["hx-push-url"] == back["href"] == f"/u/alice?f=Music&c={mit}"
     (content,) = soup.select("#tab-content")
     assert content["hx-get"] == f"/htmx/playlist/{playlist}/all"
 

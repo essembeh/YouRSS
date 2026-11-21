@@ -1,0 +1,30 @@
+{# The menu of a page, the one of a visitor or of a user, opened by its name in the sidebar and by the avatar of phones.
+   A child of body: the drawer of the phones has a transform, which would move a fixed menu placed inside it #}
+<div id="yourss-page-menu" class="yourss-account-menu" role="menu" hidden>
+  <div class="yourss-account-head">
+    {% if own_page %}
+    <span><strong>My page</strong><small>Stored in this browser</small></span>
+    {% else %}
+    <span><strong>{{ user_name }}</strong><small>Page of this instance</small></span>
+    {% endif %}
+  </div>
+  {% if own_page %}
+  <input id="yourss-import-file" type="file" accept="application/json,.json,image/*" hidden />
+  <button type="button" class="yourss-account-item" role="menuitem" data-action="export"><svg><use href="#i-share" /></svg><span>Export</span></button>
+  <button type="button" class="yourss-account-item" role="menuitem" data-action="import"><svg><use href="#i-folder-open" /></svg><span>Import a file</span></button>
+  <hr />
+  {% elif custom_pages %}
+  <button type="button" class="yourss-account-item" role="menuitem" data-action="add-user" data-url="/u/{{ user_name }}/config" data-name="{{ user_name }}"><svg><use href="#i-folder-plus" /></svg><span>Add to my page</span></button>
+  <a class="yourss-account-item" role="menuitem" href="/"><svg><use href="#i-home" /></svg><span>Go to my page</span></a>
+  <hr />
+  {% endif %}
+  <button type="button" class="yourss-account-item" role="menuitem" data-action="settings"><svg><use href="#i-settings" /></svg><span>Settings</span></button>
+  <button type="button" class="yourss-account-item" role="menuitem" data-action="shortcuts"><svg><use href="#i-keyboard" /></svg><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+  {% if protected %}
+  <hr />
+  <form class="yourss-logout" method="post" action="/u/{{ user_name }}">
+    <input type="hidden" name="logout" value="1" />
+    <button type="submit" class="yourss-account-item" role="menuitem" title="Forget the login of /u/{{ user_name }} in this browser"><svg><use href="#i-lock" /></svg><span>Log out</span></button>
+  </form>
+  {% endif %}
+</div>

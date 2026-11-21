@@ -106,7 +106,7 @@ async def test_fresh_feed_skips_the_fetch(api: ApiFixture) -> None:
     second = await instance.get_channel_rss(CHANNEL_ID)
 
     assert calls["count"] == 1
-    assert first.uid == second.uid == CHANNEL_ID
+    assert first.channel_id == second.channel_id == CHANNEL_ID
     assert (tmp_path / f"{CHANNEL_ID}.rss").is_file()
 
 
@@ -131,7 +131,7 @@ async def test_refresh_error_keeps_the_fresh_feed(monkeypatch: MonkeyPatch, api:
     feed = await instance.get_channel_rss(CHANNEL_ID, refresh=True)
 
     assert calls["count"] == 2
-    assert feed.uid == CHANNEL_ID and (tmp_path / f"{CHANNEL_ID}.rss").is_file()
+    assert feed.channel_id == CHANNEL_ID and (tmp_path / f"{CHANNEL_ID}.rss").is_file()
 
 
 async def test_expired_feed_is_fetched_again(api: ApiFixture) -> None:
@@ -173,7 +173,7 @@ async def test_fetch_error_serves_the_feed(monkeypatch: MonkeyPatch, api: ApiFix
     feed = await instance.get_channel_rss(CHANNEL_ID)
 
     assert calls["count"] == 2  # fetch attempted and failed
-    assert feed.uid == CHANNEL_ID  # served from the cache
+    assert feed.channel_id == CHANNEL_ID  # served from the cache
     assert path.is_file()  # kept
 
 

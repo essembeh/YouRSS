@@ -114,10 +114,10 @@ function endHold(done) {
   if (!hold) {
     return
   }
-  const { button, label, total, timer } = hold
+  const { button, text, total, timer } = hold
   clearTimeout(timer)
   hold = null
-  button.textContent = label
+  button.textContent = text
   button.classList.remove("is-holding")
   delete button.dataset.jump
   delete button.dataset.target
@@ -139,7 +139,7 @@ document.addEventListener("pointerdown", (event) => {
   // A touch captures the pointer on its own: released, leaving the button cancels the hold
   button.releasePointerCapture?.(event.pointerId)
   const unit = Number(button.dataset.seconds)
-  hold = { button, unit, total: unit, label: button.textContent, started: Date.now() }
+  hold = { button, unit, total: unit, text: button.textContent, started: Date.now() }
   hold.timer = setTimeout(holdTick, HOLD_DELAY)
 })
 document.addEventListener("pointerup", () => endHold(true))
@@ -162,8 +162,8 @@ document.addEventListener("contextmenu", (event) => event.target.closest?.(".you
 
 /* ---------- what to listen to: the page, its channels and their tabs (listen-mode.md) ---------- */
 // Each row names its source in the page (the sidebar, the tabs): a choice clicks it, nothing is copied
-const homeSource = () => $("details.yourss-folder[open] > summary") || $(".yourss-home-link")
-const entriesList = () => $("details.yourss-folder[open] .yourss-channels") || $(".yourss-nav > .yourss-channels")
+const homeSource = () => $("details.yourss-folder[open] > summary")
+const entriesList = () => $("details.yourss-folder[open] .yourss-channels")
 const shownSource = () => $(".yourss-hero[data-channel-page]")?.dataset.channelPage
 const shownTabs = () => $$(".yourss-tabs .yourss-tab")
 // The tabs of a channel not shown yet are not in the page: the usual ones, a missing one falls back to Recent
@@ -200,11 +200,11 @@ function buildNav(list) {
   const rows = []
   const home = homeSource()
   if (home) {
-    const title = home.querySelector(".yourss-label")?.textContent.trim()
+    const title = $(".yourss-label", home).textContent.trim()
     const li = document.createElement("li")
     const row = navButton("yourss-listen-nav-item", { action: "listen-go", go: "home" }, [
       icon("home"),
-      label(title && home.tagName === "SUMMARY" ? `All of ${title}` : "The whole page"),
+      label(`All of ${title}`),
     ])
     row.classList.toggle("is-current", !shown)
     li.append(row)
@@ -287,13 +287,7 @@ export function listenNavGo(el) {
   listenNav(false)
   const { go, id, tab } = el.dataset
   if (go === "home") {
-    const home = homeSource()
-    // The Home of a page is a plain link, a reload: the mode goes with the address
-    if (home?.tagName === "A") {
-      location.href = withListen(home.href)
-    } else {
-      home?.click()
-    }
+    homeSource()?.click()
   } else if (go === "entry") {
     entryLink(id)?.click()
   } else if (go === "card") {

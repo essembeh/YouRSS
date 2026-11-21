@@ -16,9 +16,7 @@ def test_feed_channel_xml() -> None:
 
     rss = Feed.from_xml(xmlfile.read_text())
     assert rss.title == "Jonny Giger"
-    assert rss.uid == "UCVooVnzQxPSTXTMzSi1s6uw"
-    assert str(rss.get_url()) == "http://www.youtube.com/feeds/videos.xml?channel_id=UCVooVnzQxPSTXTMzSi1s6uw"
-    assert str(rss.get_link()) == "https://www.youtube.com/channel/UCVooVnzQxPSTXTMzSi1s6uw"
+    assert rss.playlist_id is None and rss.channel_id == "UCVooVnzQxPSTXTMzSi1s6uw"
     assert len(rss.entries) == 15
 
     for entry in rss.entries:
@@ -41,11 +39,8 @@ def test_feed_playlist_xml() -> None:
 
     rss = Feed.from_xml(xmlfile.read_text())
     assert rss.title == "IMPOSSIBLE TRICKS OF RODNEY MULLEN"
-    assert rss.uid == "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
+    assert rss.playlist_id == "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
     assert rss.channel_id == "UCVooVnzQxPSTXTMzSi1s6uw"
-    assert (
-        str(rss.get_url()) == "http://www.youtube.com/feeds/videos.xml?playlist_id=PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
-    )
     assert len(rss.entries) == 15
 
     entry = rss.entries[0]
@@ -71,7 +66,6 @@ def test_multiple_feeds() -> None:
         assert feed.title is not None
         assert feed.channel_id is not None
         assert feed.channel_id.startswith("UC")
-        assert feed.uid.startswith("UC"), f"{feed.title}"
 
     assert count > 0
 
