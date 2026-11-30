@@ -13,12 +13,6 @@ from ..settings import current_config, static_folder, templates_folder
 from .utils import age_text
 
 
-def clean_title(text: str) -> str:
-    if current_config.clean_titles:
-        return text.capitalize()
-    return text
-
-
 def date_humanize(date: datetime | str | None) -> str:
     if date is None:
         return ""
@@ -36,7 +30,6 @@ def static_url(path: str) -> str:
 
 # Jinja customization
 jinja_env = Environment(loader=FileSystemLoader(templates_folder), autoescape=True)
-jinja_env.filters["clean_title"] = clean_title
 jinja_env.filters["date_humanize"] = date_humanize
 jinja_env.filters["age_text"] = age_text
 jinja_env.globals["static_url"] = static_url

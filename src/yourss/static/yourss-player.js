@@ -180,6 +180,16 @@ function describe(video) {
   hooks.onVideo?.(video, { title, channel })
 }
 
+// The titles of the cards changed (clean titles): the copies of the player follow.
+export function refreshTitles() {
+  const video = playingCard()
+  if (video) {
+    const bar = $("[data-player-title]", video)
+    if (bar) bar.textContent = $(".yourss-video-title", video).textContent.trim()
+    describe(video)
+  }
+}
+
 // Playing card out of the screen: mini player when the "dock" setting is on, else the player is closed.
 function onPlayingCardVisibility(video, visible) {
   stage.seen ||= visible

@@ -19,8 +19,6 @@ yourss:
   maxPageItems: 12
   # YOURSS_API_DOCS_ENABLED: serve the generated API documentation (/docs, /redoc, /openapi.json)
   apiDocsEnabled: false
-  # YOURSS_CLEAN_TITLES: capitalize the titles to tame UPPERCASE ones
-  cleanTitles: false
   # YOURSS_CACHE_ENABLED: keep the RSS feeds and the channel metadata (name, avatar) on disk. A
   # feed younger than cacheRssTtl is served without asking Youtube; when the fetch fails (Youtube's
   # daily transient 404 windows), a feed younger than cacheRssFallbackTtl is served instead of the

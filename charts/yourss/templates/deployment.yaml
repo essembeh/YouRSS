@@ -48,8 +48,6 @@ spec:
               value: {{ .Values.yourss.maxPageItems | quote }}
             - name: YOURSS_API_DOCS_ENABLED
               value: {{ .Values.yourss.apiDocsEnabled | quote }}
-            - name: YOURSS_CLEAN_TITLES
-              value: {{ .Values.yourss.cleanTitles | quote }}
             - name: YOURSS_CACHE_ENABLED
               value: {{ .Values.yourss.cacheEnabled | quote }}
             {{- with .Values.yourss.cacheFolder }}

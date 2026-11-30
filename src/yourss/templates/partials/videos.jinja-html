@@ -16,7 +16,7 @@
       {{ avatar(video.channel, 22) }}<span>{{ video.channel.name }}</span>
     </a>
     {% endif %}
-    <p class="yourss-video-title">{{ video.title|clean_title }}</p>
+    <p class="yourss-video-title">{{ video.title }}</p>
     <div class="yourss-video-meta">
       {% if video.published_at %}
       <time datetime="{{ video.published_at.isoformat() }}" title="{{ video.published_at }}">{{ video.published_at|date_humanize }}</time>

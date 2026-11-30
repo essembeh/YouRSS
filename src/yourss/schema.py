@@ -20,8 +20,6 @@ class AppSettings(BaseSettings):
     api_docs_enabled: bool = False
     # YAML file declaring the user pages
     users_file: Path | None = None
-    # Capitalize the titles to tame UPPERCASE ones
-    clean_titles: bool = False
     # Disk cache of the feeds and channel metadata (docs/specs/disk-cache.md), off by default; a temporary folder when
     # none is given
     cache_enabled: bool = False

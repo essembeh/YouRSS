@@ -77,8 +77,8 @@ The `Justfile` is the interface of the project:
   `yourss-core.js`, `yourss-watched.js`, `yourss-player.js` and `yourss-listen.js` are its imports), CSS classes are
   prefixed `yourss-`, themes are sets of CSS variables selected by `<html data-theme>`. Anything
   a visitor can tune is a browser setting, not a server one. The only inline script, in the head of
-  `base.jinja-html`, applies what must act before first paint: the theme, and the Frame thumbnails
-  swapped before the lazy images load.
+  `base.jinja-html`, applies what must act before first paint: the theme, the Frame thumbnails
+  swapped before the lazy images load, and the cleaned titles.
 - Front-end state lives in two places only: the URL (what is shown, bookmarkable) and
   `localStorage` (what belongs to the visitor). Everything else is read from the DOM when needed,
   never mirrored in a script variable that has to be kept in sync. A copy made for a reason (the

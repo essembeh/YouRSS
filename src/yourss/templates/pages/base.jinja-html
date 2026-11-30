@@ -48,6 +48,31 @@
         }
       }, true)
     })()
+    // Clean titles setting: the titles lose their UPPERCASE as they arrive, the original is kept in data-title.
+    try {
+      document.documentElement.classList.toggle("clean-titles", localStorage.getItem("yourss-clean-titles") === "1")
+    } catch (e) {}
+    (() => {
+      const clean = (text) => {
+        const [first = "", ...rest] = text.trim().toLowerCase()
+        return first.toUpperCase() + rest.join("")
+      }
+      window.yourssTitles = () => {
+        const on = document.documentElement.classList.contains("clean-titles")
+        for (const el of document.querySelectorAll(`.yourss-video-title${on ? ":not([data-title])" : "[data-title]"}`)) {
+          // Without a next sibling the parser may still be writing the title
+          if (!el.nextSibling) continue
+          if (on) {
+            el.dataset.title = el.textContent
+            el.textContent = clean(el.textContent)
+          } else {
+            el.textContent = el.dataset.title
+            delete el.dataset.title
+          }
+        }
+      }
+      new MutationObserver(window.yourssTitles).observe(document.documentElement, { childList: true, subtree: true })
+    })()
   </script>
   <link href="{{ static_url('yourss.css') }}" rel="stylesheet" />
   {# The thumbnails and the avatars come from these hosts: connect while the page is read #}

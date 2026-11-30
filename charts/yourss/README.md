@@ -29,7 +29,6 @@ the application. The meaning of each setting is documented in the
 | `yourss.customPagesEnabled` | `true` | `YOURSS_CUSTOM_PAGES_ENABLED` |
 | `yourss.maxPageItems` | `12` | `YOURSS_MAX_PAGE_ITEMS` |
 | `yourss.apiDocsEnabled` | `false` | `YOURSS_API_DOCS_ENABLED` |
-| `yourss.cleanTitles` | `false` | `YOURSS_CLEAN_TITLES` |
 | `yourss.cacheEnabled` | `false` | `YOURSS_CACHE_ENABLED` |
 | `yourss.cacheFolder` | `""` | `YOURSS_CACHE_FOLDER`, only set when not empty |
 | `yourss.cacheRssTtl` | `PT30M` | `YOURSS_CACHE_RSS_TTL` |

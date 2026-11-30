@@ -14,7 +14,7 @@
  *
  * State classes: `is-playing`, `is-docked`, `is-watched`, `is-focused`, `is-filtered`,
  * `is-portrait` on a video; `listening`, `rail`, `menu-open`, `hide-watched`, `no-watched`, `watched-ready`, `listen-cover`,
- * `density-*` on body. Elements of the watched feature carry `data-watched-feature`.
+ * `density-*` on body; `clean-titles` on html. Elements of the watched feature carry `data-watched-feature`.
  *
  * Everything is client side: theme, density, switches and watched videos live in localStorage
  * (`yourss-*` keys) and never reach the server.
@@ -33,6 +33,7 @@ import {
   leaveCard,
   placeStage,
   play,
+  refreshTitles,
   seekBy,
   step,
   togglePlayback,
@@ -60,6 +61,13 @@ function applySettings() {
   const thumbnail = pick("thumbnail", THUMBNAILS, "cover")
   document.documentElement.dataset.thumbnail = thumbnail
   window.yourssThumbnails?.(document)
+  // Clean titles: rewritten by the head script too, then copied again to the player
+  const root = document.documentElement
+  if (root.classList.contains("clean-titles") !== flag("clean-titles")) {
+    root.classList.toggle("clean-titles", flag("clean-titles"))
+    window.yourssTitles?.()
+    refreshTitles()
+  }
   document.body.classList.toggle("rail", flag("rail"))
   document.body.classList.toggle("listen-cover", flag("listen-cover"))
   document.body.classList.toggle("no-watched", !flag("new-videos"))

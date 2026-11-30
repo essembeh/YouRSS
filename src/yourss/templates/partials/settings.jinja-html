@@ -31,6 +31,9 @@
       </div>
     </div>
 
+    <button type="button" class="yourss-toggle" data-action="toggle" data-flag="clean-titles" aria-pressed="false">
+      <svg><use href="#i-text" /></svg><span class="yourss-toggle-text"><strong>Clean titles</strong><small>Lowercase the titles, to tame the UPPERCASE ones</small></span><i class="yourss-switch"></i>
+    </button>
     <button type="button" class="yourss-toggle" data-action="toggle" data-flag="new-videos" aria-pressed="false">
       <svg><use href="#i-check-all" /></svg><span class="yourss-toggle-text"><strong>Show new videos</strong><small>Remember the videos you played: New markers, counters and the All / New filter</small></span><i class="yourss-switch"></i>
     </button>
