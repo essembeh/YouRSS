@@ -48,7 +48,7 @@ The administrator of an instance can also declare *users*, who hold *pages*, nam
 
 A page shows the last 15 videos of each channel and what the feed of each playlist holds, sorted by date.
 
-Turn on *Show new videos* in the settings and the videos you played for a few seconds are marked as watched: on the next visit a `NEW` marker and a counter per channel show what you have not seen yet, and an *All / New* switch hides the rest. This is stored in your browser only.
+Turn on *Remember watched* in the settings and the videos you played for a few seconds are marked as watched: on the next visit a `NEW` marker and a counter per channel show what you have not seen yet, and an *All / New* switch hides the rest. This is stored in your browser only.
 
 ### 🎧 Listen to a page, in the car or while you work
 

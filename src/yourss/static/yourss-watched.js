@@ -22,7 +22,7 @@ function writeWatched(map) {
 }
 
 export function setWatched(ids, watched = true) {
-  // Nothing is recorded while "Show new videos" is off
+  // Nothing is recorded while "Remember watched" is off
   if (!flag("new-videos")) {
     return
   }

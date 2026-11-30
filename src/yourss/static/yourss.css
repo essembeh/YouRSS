@@ -372,7 +372,7 @@ a.yourss-media { display: block; }
 .yourss-play-badge svg { width: 56px; height: 56px; fill: #fff; stroke: none; filter: drop-shadow(0 2px 8px rgba(0,0,0,.6)); }
 .yourss-media:hover .yourss-play-badge { opacity: 1; }
 .yourss-video.is-playing .yourss-play-badge { display: none; }
-/* Setting "Show new videos" off: every marker, counter and command of the feature disappears */
+/* Setting "Remember watched" off: every marker, counter and command of the feature disappears */
 body.no-watched [data-watched-feature] { display: none !important; }
 
 /* "New" marker on videos not watched yet; shown once the watched state is known, hidden while playing */
