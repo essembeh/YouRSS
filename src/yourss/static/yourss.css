@@ -556,6 +556,7 @@ button.yourss-nav-item { width: 100%; border: 0; background: transparent; text-a
 .yourss-toggle-text { flex: 1; display: flex; flex-direction: column; text-align: left; }
 .yourss-toggle-text strong { color: var(--fg); font-weight: 600; }
 .yourss-toggle-text small { color: var(--fg-muted); font-size: .78rem; }
+.yourss-reset { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .yourss-reset-btn { justify-content: center; height: 40px; border-radius: 10px; background: transparent; color: var(--fg-muted); }
 .yourss-reset-btn:hover { border-color: var(--err-line); background: var(--err-bg); color: var(--fg); }
 /* shortcuts list */

@@ -25,12 +25,12 @@
  * visitor in `yourss/page` (model), `yourss/share` (export, import) and `yourss/editor` (interface), and this entry point
  * (settings, keyboard, commands, htmx hooks).
  */
-import { $, $$, ask, flag, focusVideo, focusedVideo, listening, on, store, tell, videoOf, visibleVideos } from "yourss/core"
+import { $, $$, ask, counted, flag, focusVideo, focusedVideo, listening, on, store, tell, videoOf, visibleVideos } from "yourss/core"
 import { applyWatched, captureFeed, feedIds, setWatched } from "yourss/watched"
 import { folderEls, folderLoaded, markActiveChannel, moveChannel, showFolder, stepFolder, syncChannelFromUrl, syncFolderFromUrl, unfold } from "yourss/folders"
 import { enterListen, listenInUrl, listenNav, listenNavGo, listenNavUnfold, listenRefresh, withListen } from "yourss/listen"
 import { initOwnPage, editorActions, channelsOf, prepareAdd, removeChannel, saveChannels } from "yourss/editor"
-import { PAGE_KEYS, isOwnPage, maxChannels } from "yourss/page"
+import { PAGE_KEYS, isOwnPage, maxChannels, readPage } from "yourss/page"
 import "yourss/swipe"
 import {
   closePlayer,
@@ -297,9 +297,19 @@ const actions = {
   toggle: (el) => setSetting(el.dataset.flag, flag(el.dataset.flag) ? "0" : "1"),
   "set-flag": (el) => setSetting(el.dataset.flag, el.dataset.value),
   "reset-storage": async () => {
-    if (await ask("Reset", "Reset every setting and forget the watched videos?", "Reset")) {
+    if (await ask("Reset", "Reset every setting and forget the watched videos? Your folders are kept.", "Reset")) {
       store.clear(PAGE_KEYS)
       location.reload()
+    }
+  },
+  "reset-all": async () => {
+    const { folders } = readPage()
+    const channels = folders.reduce((total, folder) => total + folder.channels.length, 0)
+    const what = `your page (${counted(folders.length, "folder")}, ${counted(channels, "subscription")}), the settings and the watched videos`
+    if (await ask("Reset all", `Delete ${what} from this browser? Export your page first to keep a copy.`, "Delete all")) {
+      store.clear()
+      // Without the query and the fragment: an import link still in the address would bring the folders back
+      location.replace(location.pathname)
     }
   },
   dismiss: (el) => el.parentElement.remove(),

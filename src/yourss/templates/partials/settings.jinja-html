@@ -42,9 +42,14 @@
       <svg><use href="#i-captions" /></svg><span class="yourss-toggle-text"><strong>No captions</strong><small>Start every video without captions, even when Youtube would show them</small></span><i class="yourss-switch"></i>
     </button>
 
-    <button type="button" class="yourss-btn yourss-reset-btn" data-action="reset-storage" title="Back to the default settings and forget the watched videos">
-      <svg><use href="#i-reset" /></svg><span>Reset settings and watched videos</span>
-    </button>
+    <div class="yourss-reset">
+      <button type="button" class="yourss-btn yourss-reset-btn" data-action="reset-storage" title="Back to the default settings and forget the watched videos, your folders are kept">
+        <svg><use href="#i-reset" /></svg><span>Reset settings</span>
+      </button>
+      <button type="button" class="yourss-btn yourss-reset-btn" data-action="reset-all" title="Delete everything YouRSS keeps in this browser, your folders included">
+        <svg><use href="#i-trash" /></svg><span>Reset all</span>
+      </button>
+    </div>
     <p class="yourss-settings-note">Settings are stored in this browser only.</p>
   </div>
 </dialog>
