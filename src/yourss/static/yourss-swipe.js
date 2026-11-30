@@ -2,16 +2,12 @@
  * Phones: a horizontal swipe on the content moves to the next or the previous folder.
  */
 import { $, on } from "yourss/core"
-import { folderEls, stepFolder } from "yourss/folders"
+import { neighbour, stepFolder } from "yourss/folders"
 
 // The content follows the finger, resists when there is no folder on that side, then leaves while the next one loads.
 const SWIPE = { lock: 12, minDistance: 60, maxDuration: 800, edge: 25, follow: 0.6, resist: 0.2 }
 let swipe = null
 const content = () => $("#yourss-content")
-function canStep(step) {
-  const target = folderEls().findIndex((el) => el.open) + step
-  return target >= 0 && target < folderEls().length
-}
 // Back in place at once, with no transition: the new content must not slide after a swap
 function resetContent() {
   const el = content()
@@ -46,7 +42,7 @@ on("touchmove", (event) => {
   // Moving the content while a view transition captures it aborts that transition: no follow until it ends
   if (swipe.axis === "x" && !document.activeViewTransition) {
     content().classList.add("is-swiping")
-    content().style.transform = `translateX(${dx * (canStep(dx < 0 ? 1 : -1) ? SWIPE.follow : SWIPE.resist)}px)`
+    content().style.transform = `translateX(${dx * (neighbour(dx < 0 ? 1 : -1) ? SWIPE.follow : SWIPE.resist)}px)`
   }
 }, { passive: true })
 function endSwipe(event) {
@@ -59,7 +55,7 @@ function endSwipe(event) {
   const step = dx < 0 ? 1 : -1
   const done = start.axis === "x" && Math.abs(dx) >= SWIPE.minDistance && event.timeStamp - start.time <= SWIPE.maxDuration
   content().classList.remove("is-swiping")
-  if (done && canStep(step)) {
+  if (done && neighbour(step)) {
     content().classList.add("is-leaving")
     content().style.transform = `translateX(${-step * 30}%)`
     stepFolder(step)

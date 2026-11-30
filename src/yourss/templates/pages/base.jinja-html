@@ -79,7 +79,7 @@
   {# The thumbnails and the avatars come from these hosts: connect while the page is read #}
   <link rel="preconnect" href="https://i.ytimg.com" />
   <link rel="preconnect" href="https://yt3.googleusercontent.com" />
-  {% set modules = ["core", "watched", "player", "listen", "page", "share", "editor", "folders", "swipe"] %}
+  {% set modules = ["core", "watched", "player", "listen", "page", "share", "editor", "add", "folders", "swipe"] %}
   {# The import map must precede any module, preloaded ones included #}
   <script type="importmap">
     {"imports": { {%- for module in modules %}"yourss/{{ module }}": "{{ static_url('yourss-' ~ module ~ '.js') }}", {% endfor -%} "yourss/qr": "/static/qr-0.7.2/index.js", "yourss/qr-decode": "/static/qr-0.7.2/decode.js"}}
@@ -100,7 +100,7 @@
   <meta name="theme-color" content="#0a0718" />
 </head>
 
-<body class="no-watched" hx-indicator="#yourss-loading"{% if own_page %} data-own-page{% endif %}{% if folders is defined %} data-page-max="{{ max_page_items }}"{% endif %}>
+<body class="no-watched" hx-indicator="#yourss-loading"{% if own_page %} data-own-page{% endif %}{% if folders is defined %} data-page-kind="{{ "local" if own_page else "hosted" }}"{% endif %}{% if folders is defined %} data-folder-max="{{ max_folder_items }}"{% endif %}>
   {% include "partials/icons.jinja-html" %}
   <div id="yourss-loading" class="yourss-loading" aria-hidden="true"></div>
 
@@ -112,7 +112,7 @@
       {# Phones: the open folder and its neighbours, the same move as a swipe on the content #}
       <nav class="yourss-folder-nav" aria-label="Folders">
         <button type="button" class="yourss-icon-btn" data-action="folder-step" data-step="-1" aria-label="Previous folder"><svg class="is-flipped"><use href="#i-chevron" /></svg></button>
-        <button type="button" class="yourss-folder-name" id="yourss-folder-name" data-action="menu" title="Choose a folder"></button>
+        <button type="button" class="yourss-folder-name" data-action="menu" title="Choose a folder"><svg class="yourss-kind-icon"><use href="#{{ "i-home" if own_page else "i-server" }}" /></svg><span id="yourss-folder-name"></span></button>
         <button type="button" class="yourss-icon-btn" data-action="folder-step" data-step="1" aria-label="Next folder"><svg><use href="#i-chevron" /></svg></button>
       </nav>
       {% endif %}

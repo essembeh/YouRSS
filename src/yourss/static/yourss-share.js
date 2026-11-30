@@ -1,20 +1,34 @@
 /**
  * The page of a visitor copied to another browser: an address, a QR code or a JSON file (docs/specs/landing-page.md §4).
  */
-import { $, ask, counted, on, store, tell } from "yourss/core"
-import { decoded, encoded, firstPage, go, isOwnPage, markDirty, parsed, readPage, savePage, withFolders, withinLimit } from "yourss/page"
-
-const IMPORT_PREFIX = "#import="
-const exportUrl = () => `${location.origin}/${IMPORT_PREFIX}${encoded(readPage())}`
+import { $, ask, counted, on, sentence, tell } from "yourss/core"
+import {
+  PAGE_PREFIX,
+  askToBookmark,
+  decodedLink,
+  go,
+  imported,
+  isFirstPage,
+  portablePage,
+  markExported,
+  pageAddress,
+  pageName,
+  parsed,
+  readPage,
+  savePage,
+  shownPage,
+  sizeOf,
+  sizeText,
+  withFolders,
+  withinLimit,
+} from "yourss/page"
 
 /* ---------- import ---------- */
-const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}.`
-
 // An import replaces the folders of this browser, never its settings or its watched videos
 async function replaceWith(raw) {
   let config
   try {
-    config = withinLimit(parsed(raw))
+    config = imported(raw)
   } catch (error) {
     await tell("Import refused", sentence(error.message))
     return false
@@ -24,63 +38,18 @@ async function replaceWith(raw) {
     await tell("Nothing to import", "This page is already the one of this browser.")
     return false
   }
-  const channels = config.folders.reduce((total, folder) => total + folder.channels.length, 0)
-  const summary = `${counted(config.folders.length, "folder")} and ${counted(channels, "channel")}`
-  const question = `Replace the folders of this browser with ${summary}?`
-  // Nothing is awaited on a first visit: the page is saved before it is drawn
-  if (JSON.stringify(current) !== JSON.stringify(firstPage()) && !(await ask("Import a page", question, "Replace"))) {
+  const question = `Replace the folders of this browser with the page ${config.name} (${sizeText(config)})?`
+  if (!isFirstPage(current) && !(await ask("Import a page", question, "Replace"))) {
     return false
   }
   return savePage(config, { exported: true })
 }
 
-// The address of the page as it is now, opened to be bookmarked: it stays in the address bar
-export const atItsAddress = () => isOwnPage && location.hash.startsWith(IMPORT_PREFIX)
-
-function holdsThisPage(text) {
-  try {
-    return JSON.stringify(parsed(decoded(decodeURIComponent(text)))) === JSON.stringify(readPage())
-  } catch {
-    return false
-  }
-}
-
-// Out of the address bar: a reload must not import it again
-const forgetAddress = () => history.replaceState(history.state, "", location.pathname + location.search)
-
-export function importFromUrl() {
-  if (!atItsAddress()) {
-    return
-  }
-  const text = location.hash.slice(IMPORT_PREFIX.length)
-  if (holdsThisPage(text)) {
-    return
-  }
-  // Going back to an address older than the page is not asking for it
-  if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
-    forgetAddress()
-    return
-  }
-  const before = JSON.stringify(readPage())
-  const answer = importText(text)
-  if (JSON.stringify(readPage()) !== before) {
-    forgetAddress()
-    return
-  }
-  // Until the answer the address stays: leaving it for the one of a folder would close the dialog
-  answer.then((imported) => {
-    forgetAddress()
-    if (imported) {
-      go(null)
-    }
-  })
-}
-
-// What follows `#import=` in a link, opened or read in a QR code; true when it was imported
+// What follows `#page=` in the link of a QR code; true when it was imported
 async function importText(text) {
   let config
   try {
-    config = decoded(decodeURIComponent(text))
+    config = decodedLink(text)
   } catch {
     await tell("Import refused", "This address is damaged.")
     return false
@@ -89,51 +58,68 @@ async function importText(text) {
 }
 
 /* ---------- export dialog ---------- */
-const BOOKMARK_FLAG = "yourss-bookmark"
-
-// Once, on the page opened from the dialog
-export function showBookmarkNotice() {
-  try {
-    const asked = sessionStorage.getItem(BOOKMARK_FLAG)
-    sessionStorage.removeItem(BOOKMARK_FLAG)
-    $("#yourss-bookmark-notice").hidden = !(asked && atItsAddress())
-  } catch {
-    /* private mode */
-  }
-}
+const ADDRESS_TILE = '[data-action="export-copy"]'
 
 function openAddress() {
-  try {
-    sessionStorage.setItem(BOOKMARK_FLAG, "1")
-  } catch {
-    /* private mode */
-  }
+  askToBookmark()
   markExported()
-  const url = exportUrl()
+  const url = pageAddress()
   const here = location.href === url
   location.assign(url)
-  // Nothing loads when only the fragment is the same: the notice needs a page
+  // Nothing loads when the address is already this one: the notice needs a page
   if (here) {
     location.reload()
   }
 }
 
-function markExported() {
-  store.set("page-dirty", "0")
-  markDirty()
-}
-
 function openExport() {
   document.body.classList.remove("menu-open")
   const dialog = $("#yourss-export")
-  $("#yourss-export-url").value = exportUrl()
+  $("#yourss-export-url").value = pageAddress()
   $("#yourss-export-url-box").hidden = true
-  $('[data-action="export-copy"] small').textContent = "Copy or open"
+  const tile = $(ADDRESS_TILE)
+  tile.href = pageAddress()
+  $("small", tile).textContent = "Copy or drag"
   $("#yourss-export-qr-box").hidden = true
   $("#yourss-export-qr").classList.remove("is-full")
   $("#yourss-export-qr-error").hidden = true
   dialog.showModal()
 }
+
+// The tile is a link only to be dragged to the bookmarks: a click, or the space bar, copies
+on("click", (event) => {
+  if (event.target.closest(ADDRESS_TILE)) {
+    event.preventDefault()
+  }
+})
+
+on("keydown", (event) => {
+  if (event.key === " " && event.target.matches(ADDRESS_TILE)) {
+    event.preventDefault()
+    event.target.click()
+  }
+})
+
+// The bookmark is named after the page, not after the text of the tile
+on("dragstart", (event) => {
+  const tile = event.target.closest?.(ADDRESS_TILE)
+  if (tile) {
+    const name = pageName(shownPage())
+    event.dataTransfer.setData("text/x-moz-url", `${tile.href}\n${name}`)
+    event.dataTransfer.setData("text/uri-list", tile.href)
+    const link = document.createElement("a")
+    link.href = tile.href
+    link.textContent = name
+    event.dataTransfer.setData("text/html", link.outerHTML)
+    event.dataTransfer.setData("text/plain", tile.href)
+  }
+})
+
+on("dragend", (event) => {
+  if (event.target.closest?.(ADDRESS_TILE) && event.dataTransfer.dropEffect !== "none") {
+    markExported()
+  }
+})
 
 async function copyUrl(el) {
   const input = $("#yourss-export-url")
@@ -149,7 +135,9 @@ async function copyUrl(el) {
     copied = document.execCommand("copy")
   }
   $("small", el).textContent = copied ? "Copied" : "Select and copy"
-  markExported()
+  if (copied) {
+    markExported()
+  }
 }
 
 function download(blob, name) {
@@ -162,7 +150,7 @@ function download(blob, name) {
   markExported()
 }
 
-const downloadJson = () => download(new Blob([JSON.stringify(readPage(), null, 2)], { type: "application/json" }), "yourss.json")
+const downloadJson = () => download(new Blob([JSON.stringify(shownPage(), null, 2)], { type: "application/json" }), "yourss.json")
 
 /* ---------- QR code: the library (static/qr-*, see CLAUDE.md) is only loaded when one is made or read ---------- */
 const QUIET_ZONE = 4
@@ -230,10 +218,10 @@ async function importImage(file) {
     tell("Import refused", "No QR code could be read in this image.")
     return
   }
-  const start = text.indexOf(IMPORT_PREFIX)
+  const start = text.indexOf(PAGE_PREFIX)
   if (start < 0) {
     tell("Import refused", "This QR code does not hold a YouRSS page.")
-  } else if (await importText(text.slice(start + IMPORT_PREFIX.length))) {
+  } else if (await importText(text.slice(start + PAGE_PREFIX.length))) {
     go(null)
   }
 }
@@ -262,9 +250,7 @@ on("change", (event) => {
   }
 })
 
-/* ---------- the folders of a user, added to the page of the visitor ---------- */
-const sizeOf = ({ folders }) => ({ folders: folders.length, channels: folders.reduce((total, folder) => total + folder.channels.length, 0) })
-
+/* ---------- the folders of a user or of an address, added to the page of the visitor ---------- */
 const refuse = (text) => tell("Nothing was added", text)
 
 async function addUser(el) {
@@ -284,26 +270,41 @@ async function addUser(el) {
     refuse("The folders of this page could not be read, try again in a moment.")
     return
   }
-  const { folders } = parsed(answer)
+  const missing = answer.missing.length > 0 ? ` Not found on Youtube, left out: ${answer.missing.join(", ")}.` : ""
+  const { name } = el.dataset
+  const source = { of: ` of ${name}`, after: `, and later changes of ${name} will not follow` }
+  await addFolders(parsed(answer).folders, source, missing)
+}
+
+async function addFolders(folders, { of = "", after = "" } = {}, missing = "") {
   const page = readPage()
   const merged = withFolders(page, folders)
+  // A folder already over the limit is left alone, unless it grows
+  const grown = merged.folders.filter(({ name, channels }) => !page.folders.some((folder) => folder.name === name && folder.channels.length >= channels.length))
   try {
-    withinLimit(merged)
+    withinLimit({ folders: grown })
   } catch (error) {
     refuse(sentence(error.message))
     return
   }
-  const missing = answer.missing.length > 0 ? ` Not found on Youtube, left out: ${answer.missing.join(", ")}.` : ""
   if (JSON.stringify(merged) === JSON.stringify(page)) {
     refuse(`Your page already holds these subscriptions.${missing}`)
     return
   }
-  const [before, after] = [sizeOf(page), sizeOf(merged)]
-  const first = JSON.stringify(page) === JSON.stringify(firstPage())
-  const added = `${counted(after.folders - (first ? 0 : before.folders), "new folder")} and ${counted(after.channels - before.channels, "subscription")}`
-  const question = `Add ${added} of ${el.dataset.name} to your page? Nothing of yours is removed, and later changes of ${el.dataset.name} will not follow.${missing}`
+  const [before, total] = [sizeOf(page), sizeOf(merged)]
+  const first = isFirstPage(page)
+  const added = `${counted(total.folders - (first ? 0 : before.folders), "new folder")} and ${counted(total.channels - before.channels, "subscription")}`
+  const question = `Add ${added}${of} to your page? Nothing of yours is removed${after}.${missing}`
   // Read again: another tab may have changed it meanwhile
   if ((await ask("Add to my page", question, "Add")) && savePage(withFolders(readPage(), folders))) {
+    go(null)
+  }
+}
+
+const addPortable = () => addFolders(portablePage.folders)
+
+async function replaceByPortable() {
+  if (await replaceWith(portablePage)) {
     go(null)
   }
 }
@@ -315,7 +316,9 @@ export const shareActions = {
   "export-copy": copyUrl,
   "export-json": downloadJson,
   "export-qr": showQr,
-  "zoom-qr": (el) => el.classList.toggle("is-full"),
+  "zoom-qr": (el) => $("img", el).classList.toggle("is-full"),
   "add-user": addUser,
+  "add-portable": addPortable,
+  "replace-by-portable": replaceByPortable,
   "import": () => $("#yourss-import-file").click(),
 }

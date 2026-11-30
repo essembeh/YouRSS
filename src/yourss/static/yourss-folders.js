@@ -5,8 +5,11 @@
 import { $, $$, on, store } from "yourss/core"
 import { listenInUrl, withListen } from "yourss/listen"
 import { showStart } from "yourss/editor"
-import { atItsAddress } from "yourss/share"
+import { portablePage } from "yourss/page"
 import { captureFeed } from "yourss/watched"
+
+// The content is the source too: a click on a row cancels what it was loading (its hx-sync names it)
+const CONTENT = { source: "#yourss-content", target: "#yourss-content" }
 
 /* ---------- channel or playlist opened inside a page: the URL is `<folder>&c=<channel id>` or `<folder>&p=<playlist id>` ---------- */
 const SELECTION_PARAMS = { c: "channel", p: "playlist" }
@@ -54,7 +57,7 @@ export function syncChannelFromUrl() {
   if (listed && (wanted.id !== shown || nested !== shownNested)) {
     const id = encodeURIComponent(wanted.id)
     const url = nested ? `/htmx/playlist/${encodeURIComponent(nested)}?tab=all&channel=${id}` : `/htmx/${wanted.kind}/${id}`
-    htmx.ajax("GET", url, { target: "#yourss-content" })
+    htmx.ajax("GET", url, CONTENT)
   }
   markActiveChannel()
 }
@@ -72,14 +75,20 @@ function folderFromUrl() {
   return name && folderEl(name) ? name : null
 }
 
-// The last folder shown, one per page
+// The last folder shown, one per path: a portable page is not remembered, it would take the place of the visitor's
 const lastFolderKey = () => `folder:${location.pathname}`
-const rememberFolder = (name) => store.set(lastFolderKey(), name)
+const rememberFolder = (name) => portablePage || store.set(lastFolderKey(), name)
 
 // One folder open at a time, whatever the browser does with the `name` attribute of <details>
 export function unfold(el) {
   folderEls().forEach((other) => (other.open = other === el))
   syncFolderNav()
+}
+
+// The folder before (step -1) or after (step 1) the open one, null at both ends
+export function neighbour(step) {
+  const open = folderEls().findIndex((el) => el.open)
+  return open < 0 ? null : (folderEls()[open + step] ?? null)
 }
 
 // The top bar of a phone names the open folder; its chevrons and the sidebar's are disabled at both ends
@@ -88,22 +97,18 @@ function syncFolderNav() {
   if (!name) {
     return
   }
-  const open = folderEls().findIndex((el) => el.open)
-  name.textContent = open < 0 ? "" : $(".yourss-label", folderEls()[open]).textContent
-  $$('[data-action="folder-step"]').forEach((btn) => {
-    const target = open + Number(btn.dataset.step)
-    btn.disabled = open < 0 || target < 0 || target >= folderEls().length
-  })
+  const open = folderEls().find((el) => el.open)
+  name.textContent = open ? $(".yourss-label", open).textContent : ""
+  $$('[data-action="folder-step"]').forEach((btn) => (btn.disabled = neighbour(Number(btn.dataset.step)) === null))
 }
 
 // Open the previous or the next folder, like a tap on its row: nothing happens at both ends.
 // The direction is kept on <html> until the swap settles: the CSS slides the content that way.
 export function stepFolder(step) {
-  const els = folderEls()
-  const target = els.findIndex((el) => el.open) + step
-  if (els.length > 0 && target >= 0 && target < els.length) {
+  const target = neighbour(step)
+  if (target) {
     document.documentElement.dataset.slide = step > 0 ? "next" : "prev"
-    showFolder(els[target].dataset.folder, { push: true })
+    showFolder(target.dataset.folder, { push: true })
   }
 }
 const clearSlide = () => delete document.documentElement.dataset.slide
@@ -122,7 +127,7 @@ export function showFolder(name, { push = false, replace } = {}) {
   if (push) {
     row.click()
   } else {
-    htmx.ajax("GET", row.getAttribute("hx-get"), { target: "#yourss-content", replace })
+    htmx.ajax("GET", row.getAttribute("hx-get"), { ...CONTENT, replace })
   }
 }
 
@@ -139,10 +144,10 @@ export function syncFolderFromUrl() {
     return
   }
   if (name === null) {
-    const target = (folderEl(store.get(lastFolderKey())) ?? folderEls()[0]).dataset.folder
+    const target = ((portablePage ? null : folderEl(store.get(lastFolderKey()))) ?? folderEls()[0]).dataset.folder
     const address = listenInUrl() ? withListen(folderAddress(target)) : folderAddress(target)
-    // The address of an exported page stays: it is there to be bookmarked, or waits for an answer
-    showFolder(target, atItsAddress() ? {} : { replace: address })
+    // The address of an exported page stays as it is, to be bookmarked: the folder is not part of it
+    showFolder(target, portablePage ? {} : { replace: address })
   } else if (folderLoaded(name) && !$("#yourss-start-page")) {
     unfold(folderEl(name))
     rememberFolder(name)

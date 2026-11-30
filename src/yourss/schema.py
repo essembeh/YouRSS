@@ -12,13 +12,13 @@ class AppSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="YOURSS_")
 
-    # Let visitors build their own page, kept in their browser (docs/specs/landing-page.md); off, only users remain
-    custom_pages_enabled: bool = True
-    # How many channels and playlists a folder of that page may hold: each is a request to Youtube, asked by anyone
-    max_page_items: int = Field(default=20, ge=1)
+    # Local pages, and the portable ones made from them (docs/specs/landing-page.md); off, only the hosted ones remain
+    local_pages_enabled: bool = True
+    # How many channels and playlists a folder of these pages may hold: each is a request to Youtube, asked by anyone
+    max_folder_items: int = Field(default=20, ge=1)
     # Serve the generated API documentation (/docs, /redoc, /openapi.json); off outside development
     api_docs_enabled: bool = False
-    # YAML file declaring the user pages
+    # YAML file declaring the users and their hosted pages
     users_file: Path | None = None
     # Disk cache of the feeds and channel metadata (docs/specs/disk-cache.md), off by default; a temporary folder when
     # none is given

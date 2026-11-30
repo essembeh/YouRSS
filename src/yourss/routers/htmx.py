@@ -2,7 +2,6 @@ import asyncio
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import ValidationError
 from starlette.responses import HTMLResponse
 from starlette.status import HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -11,7 +10,7 @@ from ..settings import current_config
 from ..youtube import PLAYLIST_TABS, ChannelDescription, ChannelTab, Continuation, Feed, YoutubeApi, is_channel_id
 from ..youtube.utils import CHANNEL_PATTERN
 from .jinja import is_htmx, template_page
-from .schema import SUBSCRIPTIONS, ChannelId, FolderName, ShownPlaylistId, UserId
+from .schema import ChannelId, FolderName, ShownPlaylistId, UserId, parse_subscriptions
 from .utils import NextKind, folder_address, get_videos_from_feeds, next_page_url, page_context
 
 
@@ -139,13 +138,12 @@ async def htmx_folder(
     folder: FolderName,
     ids: Annotated[str, Query(description="Channel and playlist ids, separated by commas")] = "",
 ) -> HTMLResponse:
-    """A folder of the page of the visitor: the browser names its channels, up to YOURSS_MAX_PAGE_ITEMS."""
-    if not current_config.custom_pages_enabled:
+    """A folder of the page of the visitor: the browser names its channels, up to YOURSS_MAX_FOLDER_ITEMS."""
+    if not current_config.local_pages_enabled:
         raise HTTPException(HTTP_403_FORBIDDEN)
-    try:
-        names = SUBSCRIPTIONS.validate_python(ids) if ids else []
-    except ValidationError as error:
-        raise HTTPException(HTTP_422_UNPROCESSABLE_CONTENT) from error
+    names = parse_subscriptions(ids)
+    if names is None:
+        raise HTTPException(HTTP_422_UNPROCESSABLE_CONTENT)
     statuses = await async_fetch(names, api=YoutubeApi()) if names else []
     return template_page(
         request,

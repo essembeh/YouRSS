@@ -42,10 +42,10 @@ spec:
               value: {{ .Values.yourss.timezone | quote }}
             - name: LOGURU_LEVEL
               value: {{ .Values.yourss.logLevel | quote }}
-            - name: YOURSS_CUSTOM_PAGES_ENABLED
-              value: {{ .Values.yourss.customPagesEnabled | quote }}
-            - name: YOURSS_MAX_PAGE_ITEMS
-              value: {{ .Values.yourss.maxPageItems | quote }}
+            - name: YOURSS_LOCAL_PAGES_ENABLED
+              value: {{ .Values.yourss.localPagesEnabled | quote }}
+            - name: YOURSS_MAX_FOLDER_ITEMS
+              value: {{ .Values.yourss.maxFolderItems | quote }}
             - name: YOURSS_API_DOCS_ENABLED
               value: {{ .Values.yourss.apiDocsEnabled | quote }}
             - name: YOURSS_CACHE_ENABLED

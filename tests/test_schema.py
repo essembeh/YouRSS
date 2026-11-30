@@ -74,5 +74,5 @@ def test_file_names_are_checked() -> None:
 
 
 def test_limit_has_the_same_default_in_the_chart() -> None:
-    assert AppSettings.model_fields["max_page_items"].default == 20
-    assert "\n  maxPageItems: 20\n" in Path("charts/yourss/values.yaml").read_text()
+    assert AppSettings.model_fields["max_folder_items"].default == 20
+    assert "\n  maxFolderItems: 20\n" in Path("charts/yourss/values.yaml").read_text()

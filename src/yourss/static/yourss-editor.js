@@ -2,19 +2,37 @@
  * The page of a visitor on screen: its folders in the sidebar, their menus and dialogs. The server only ever sees the
  * channels of the folder being opened (docs/specs/landing-page.md).
  */
-import { $, $$, ask, counted, on } from "yourss/core"
-import { cleanName, folderPath, go, isOwnPage, markDirty, maxChannels, nameError, readPage, savePage } from "yourss/page"
-import { importFromUrl, atItsAddress, shareActions, showBookmarkNotice } from "yourss/share"
+import { $, $$, ask, counted, on, sentence, tell } from "yourss/core"
+import {
+  atPageAddress,
+  bookmarkAsked,
+  cleanName,
+  folderPath,
+  isOwnPage,
+  linkProblem,
+  portablePage,
+  markDirty,
+  maxChannels,
+  nameError,
+  pageName,
+  resetFolders,
+  saveShown,
+  shownPage,
+  sizeText,
+  withPortablePage,
+} from "yourss/page"
+import { shareActions } from "yourss/share"
 
 /* ---------- sidebar ---------- */
 
+// A folder over the limit, lowered since, shows its first channels: removing some brings the others
 function folderRow({ name, channels }) {
   const row = $("#yourss-folder-template").content.firstElementChild.cloneNode(true)
   const summary = $("summary", row)
   const list = $("ul", row)
   row.dataset.folder = name
   summary.title = `The latest videos of ${name}`
-  summary.setAttribute("hx-get", `/htmx/folder/${encodeURIComponent(name)}?ids=${channels.join(",")}`)
+  summary.setAttribute("hx-get", `/htmx/folder/${encodeURIComponent(name)}?ids=${channels.slice(0, maxChannels()).join(",")}`)
   summary.setAttribute("hx-push-url", folderPath(name))
   $(".yourss-label", summary).textContent = name
   $("[data-folder-count]", row).dataset.folderCount = name
@@ -23,31 +41,61 @@ function folderRow({ name, channels }) {
   return row
 }
 
+// What settles brings its title, and links of its own that may be opened in a new tab
+function keepPortablePage() {
+  document.title = pageName(portablePage)
+  $$('a[href^="/?"]').forEach((link) => link.setAttribute("href", withPortablePage(link.getAttribute("href"))))
+}
+
+// The page of the address: its name, and an address kept through the navigation
+function initPortablePage() {
+  document.body.dataset.pageKind = "portable"
+  $$(".yourss-kind-icon use").forEach((use) => use.setAttribute("href", "#i-link"))
+  $("[data-page-type]").textContent = "Portable page"
+  // The history of htmx ignores the fragment: it would bring back a folder of another page
+  htmx.config.historyCacheSize = 0
+  $("#yourss-page-menu small").textContent = `Lives in its address, ${sizeText(portablePage)}`
+  $$("a.yourss-brand").forEach((link) => (link.href = `/${location.hash}`))
+  on("htmx:beforeHistoryUpdate", ({ detail }) => (detail.history.path = withPortablePage(detail.history.path)))
+  on("htmx:afterSettle", keepPortablePage)
+  keepPortablePage()
+}
+
 // Runs before the folder of the URL is opened: the rows it looks for must exist
 export function initOwnPage() {
   if (!isOwnPage) {
     return
   }
-  importFromUrl()
-  // A link opened in a tab already on this address only changes its fragment: the page does not load again
+  if (portablePage) {
+    initPortablePage()
+  } else if (linkProblem) {
+    history.replaceState(history.state, "", location.pathname + location.search)
+    tell("This page cannot be shown", `${sentence(linkProblem)} Here is yours instead.`)
+  }
+  // An address opened in a tab already on it only changes its fragment: the page does not load again
   window.addEventListener("hashchange", () => {
-    if (atItsAddress()) {
+    if (!portablePage && atPageAddress() && location.search) {
+      // The folder of the local page is not the one of this page
+      location.replace(`/${location.hash}`)
+    } else if (portablePage || atPageAddress()) {
       location.reload()
     }
   })
-  const { folders } = readPage()
+  // Back from an edit to a page the browser kept alive: its dialog and its folders are those of before
+  window.addEventListener("pageshow", (event) => event.persisted && location.reload())
+  const { name, folders } = shownPage()
+  $("[data-page-name]").textContent = name
   const holder = $("#yourss-own-folders")
   holder.replaceChildren(...folders.map(folderRow))
   htmx.process(holder)
   markDirty()
-  showBookmarkNotice()
-  navigator.storage?.persist?.().catch(() => {})
+  $("#yourss-bookmark-notice").hidden = !(bookmarkAsked() && portablePage)
 }
 
 // A page without any channel shows how to start, with `name` (else the first folder) as the folder to fill
 export function showStart(name) {
   const start = $("#yourss-start-page")
-  const { folders } = isOwnPage ? readPage() : { folders: [] }
+  const { folders } = isOwnPage ? shownPage() : { folders: [] }
   if (!start || folders.some((folder) => folder.channels.length > 0)) {
     return false
   }
@@ -63,31 +111,52 @@ export function showStart(name) {
 
 const openFolder = () => $("details.yourss-folder[open]")?.dataset.folder ?? null
 
-// Creates a folder, or renames the one it was opened for
-function openFolderDialog(renamed = null) {
+// The name dialog saves with the function it was opened with: why the name is refused, or null
+let saveName = null
+
+function openNameDialog({ title, label, value = "", ok, save }) {
   const dialog = $("#yourss-folder-dialog")
-  const form = $("form", dialog)
-  form.reset()
-  $(".yourss-add-error", form).hidden = true
-  if (renamed === null) {
-    delete dialog.dataset.rename
-  } else {
-    dialog.dataset.rename = renamed
-    form.elements.name.value = renamed
-  }
-  $("strong", dialog).textContent = renamed === null ? "New folder" : `Rename ${renamed}`
-  $(".yourss-add-submit", dialog).textContent = renamed === null ? "Create" : "Rename"
+  const { name } = $("form", dialog).elements
+  saveName = save
+  $(".yourss-add-error", dialog).hidden = true
+  $("strong", dialog).textContent = title
+  $(".yourss-add-submit", dialog).textContent = ok
+  name.value = value
+  name.placeholder = label
+  name.setAttribute("aria-label", label)
   document.body.classList.remove("menu-open")
   dialog.showModal()
-  form.elements.name.select()
+  name.select()
 }
 
-const newFolder = () => openFolderDialog()
+const newFolder = () => openNameDialog({ title: "New folder", label: "Folder name", ok: "Create", save: (name) => saveFolderName(null, name) })
 
-// Why the folder cannot take this name, or null once it is saved
-function saveName(renamed, name) {
-  const config = readPage()
-  const folder = renamed === undefined ? null : config.folders.find((item) => item.name === renamed)
+function renameFolder() {
+  const value = menuFolder()
+  openNameDialog({ title: `Rename ${value}`, label: "Folder name", value, ok: "Rename", save: (name) => saveFolderName(value, name) })
+}
+
+const renamePage = () => openNameDialog({ title: "Name of the page", label: "Page name", value: shownPage().name, ok: "Rename", save: savePageName })
+
+// A page of an address is renamed by another address: its bookmark is not changed
+function savePageName(name) {
+  if (nameError(name) !== null) {
+    return nameError(name)
+  }
+  const page = shownPage()
+  const named = { ...page, name }
+  if (name === page.name) {
+    $("#yourss-folder-dialog").close()
+  } else if (!saveShown(named, portablePage ? null : openFolder())) {
+    return "Nothing was saved"
+  }
+  return null
+}
+
+// `renamed` is the folder to rename, null for a new one
+function saveFolderName(renamed, name) {
+  const config = shownPage()
+  const folder = config.folders.find((item) => item.name === renamed)
   const same = (item) => item !== folder && item.name.toLowerCase() === name.toLowerCase()
   if (nameError(name) !== null) {
     return nameError(name)
@@ -95,15 +164,21 @@ function saveName(renamed, name) {
   if (config.folders.some(same)) {
     return `The folder ${name} already exists`
   }
-  if (folder === undefined) {
+  if (renamed !== null && !folder) {
     return `The folder ${renamed} no longer exists`
+  }
+  // The same address would load nothing
+  if (name === renamed) {
+    $("#yourss-folder-dialog").close()
+    return null
   }
   if (folder) {
     folder.name = name
   } else {
     config.folders.push({ name, channels: [] })
   }
-  return savePage(config) ? null : "Nothing was saved"
+  // The folder shown stays the one shown, under its new name when it is the one renamed
+  return saveShown(config, renamed === null || openFolder() === renamed ? name : openFolder()) ? null : "Nothing was saved"
 }
 
 on("submit", (event) => {
@@ -112,41 +187,38 @@ on("submit", (event) => {
     return
   }
   event.preventDefault()
-  const renamed = form.closest("dialog").dataset.rename
-  const name = cleanName(form.elements.name.value)
-  const problem = saveName(renamed, name)
-  if (problem !== null) {
-    const error = $(".yourss-add-error", form)
-    error.textContent = problem
-    error.hidden = false
-  } else {
-    // The folder shown stays the one shown, under its new name when it is the one renamed
-    go(renamed === undefined || openFolder() === renamed ? name : openFolder())
-  }
+  const problem = saveName(cleanName(form.elements.name.value))
+  const error = $(".yourss-add-error", form)
+  error.textContent = problem ?? ""
+  error.hidden = problem === null
 })
 
+// Deleted in another tab
+const goneFolder = (name) => tell("Nothing was saved", `The folder ${name} no longer exists.`)
+
 function moveFolder(el) {
-  const config = readPage()
+  const config = shownPage()
   const from = config.folders.findIndex((folder) => folder.name === menuFolder())
   const to = from + Number(el.dataset.step)
   if (from >= 0 && config.folders[to]) {
     config.folders.splice(to, 0, ...config.folders.splice(from, 1))
-    if (savePage(config)) {
-      go(openFolder())
-    }
+    saveShown(config, openFolder())
+  } else if (from < 0) {
+    goneFolder(menuFolder())
   }
 }
 
 async function removeFolder() {
   const name = menuFolder()
-  const count = readPage().folders.find((folder) => folder.name === name)?.channels.length ?? 0
+  const count = shownPage().folders.find((folder) => folder.name === name)?.channels.length ?? 0
   const what = count === 0 ? "" : ` and its ${counted(count, "subscription")}`
   if (await ask("Delete the folder", `Delete ${name}${what}?`, "Delete")) {
-    const config = readPage()
+    const config = shownPage()
     config.folders = config.folders.filter((folder) => folder.name !== name)
-    if (savePage(config)) {
-      go(openFolder() === name ? null : openFolder())
+    if (config.folders.length === 0) {
+      resetFolders(config)
     }
+    saveShown(config, openFolder() === name ? null : openFolder())
   }
 }
 
@@ -177,12 +249,13 @@ function toggleMenu(btn, menu) {
   const below = box.bottom + GAP + menu.offsetHeight <= window.innerHeight
   menu.style.left = `${Math.max(GAP, left)}px`
   menu.style.top = `${Math.max(GAP, below ? box.bottom + GAP : box.top - GAP - menu.offsetHeight)}px`
+  $$("button, a", menu).find((el) => el.getClientRects().length > 0 && !el.disabled)?.focus()
 }
 
 function openFolderMenu(btn) {
   const menu = $("#yourss-folder-menu")
   const name = btn.closest("[data-folder]").dataset.folder
-  const names = readPage().folders.map((folder) => folder.name)
+  const names = shownPage().folders.map((folder) => folder.name)
   menu.dataset.folder = name
   $('[data-step="-1"]', menu).disabled = names.indexOf(name) <= 0
   $('[data-step="1"]', menu).disabled = names.indexOf(name) === names.length - 1
@@ -215,40 +288,25 @@ on("scroll", closeMovedMenu, { capture: true, passive: true })
 window.addEventListener("resize", closeMenus)
 
 /* ---------- channels ---------- */
-function setChannels(name, channels) {
-  const config = readPage()
+export function setChannels(name, channels) {
+  const config = shownPage()
   const folder = config.folders.find((item) => item.name === name)
   if (folder) {
     folder.channels = channels
-    if (savePage(config)) {
-      go(name)
-    }
+    saveShown(config, name)
+  } else {
+    goneFolder(name)
   }
 }
-
-// The add dialog names its folder: the row of the button, else the open one
-export function prepareAdd(el) {
-  const row = el?.closest?.("[data-folder]") || $("details.yourss-folder[open]")
-  if (row) {
-    $("#yourss-add").dataset.folder = row.dataset.folder
-    $("#yourss-add strong").textContent = `Add a channel or a playlist to ${row.dataset.folder}`
-  }
-  return Boolean(row)
-}
-
-// The add form of the dialog, of an empty folder or of the start: each names its folder
-const formFolder = (form) => form.dataset.folder ?? form.closest("#yourss-add, #yourss-start-page").dataset.folder
-export const channelsOf = (form) => readPage().folders.find((folder) => folder.name === formFolder(form))?.channels ?? []
-export const saveChannels = (form, channels) => setChannels(formFolder(form), channels)
 
 function useDemo(el) {
   setChannels($("#yourss-start-page").dataset.folder, el.dataset.ids.split(",").slice(0, maxChannels()))
 }
 
-export async function removeChannel(el) {
+async function removeChannel(el) {
   const name = el.closest("[data-folder]").dataset.folder
   if (await ask("Remove from the folder", `Remove ${el.dataset.name} from ${name}?`, "Remove")) {
-    const channels = readPage().folders.find((folder) => folder.name === name)?.channels ?? []
+    const channels = shownPage().folders.find((folder) => folder.name === name)?.channels ?? []
     setChannels(name, channels.filter((id) => id !== el.dataset.id))
   }
 }
@@ -256,11 +314,13 @@ export async function removeChannel(el) {
 // The commands of the page, merged in the `actions` table of yourss.js
 export const editorActions = {
   "new-folder": newFolder,
-  "rename-folder": () => openFolderDialog(menuFolder()),
+  "rename-page": renamePage,
+  "rename-folder": renameFolder,
   "move-folder": moveFolder,
   "remove-folder": removeFolder,
   "folder-menu": openFolderMenu,
   "page-menu": (el) => toggleMenu(el, $("#yourss-page-menu")),
   "use-demo": useDemo,
+  "remove-channel": removeChannel,
   ...shareActions,
 }

@@ -1,8 +1,8 @@
 {# The menu of a folder; a child of body, like partials/page-menu #}
-<div id="yourss-folder-menu" class="yourss-account-menu" role="menu" hidden>
-  <button type="button" class="yourss-account-item" role="menuitem" data-action="rename-folder"><svg><use href="#i-edit" /></svg><span>Rename</span></button>
-  <button type="button" class="yourss-account-item" role="menuitem" data-action="move-folder" data-step="-1"><svg><use href="#i-up" /></svg><span>Move up</span></button>
-  <button type="button" class="yourss-account-item" role="menuitem" data-action="move-folder" data-step="1"><svg><use href="#i-down" /></svg><span>Move down</span></button>
+<div id="yourss-folder-menu" class="yourss-account-menu" hidden>
+  <button type="button" class="yourss-account-item" data-action="rename-folder"><svg><use href="#i-edit" /></svg><span>Rename</span></button>
+  <button type="button" class="yourss-account-item" data-action="move-folder" data-step="-1"><svg><use href="#i-up" /></svg><span>Move up</span></button>
+  <button type="button" class="yourss-account-item" data-action="move-folder" data-step="1"><svg><use href="#i-down" /></svg><span>Move down</span></button>
   <hr />
-  <button type="button" class="yourss-account-item is-danger" role="menuitem" data-action="remove-folder"><svg><use href="#i-trash" /></svg><span>Delete</span></button>
+  <button type="button" class="yourss-account-item is-danger" data-action="remove-folder"><svg><use href="#i-trash" /></svg><span>Delete</span></button>
 </div>

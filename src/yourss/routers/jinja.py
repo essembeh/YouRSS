@@ -52,7 +52,7 @@ def template_page(
         context={
             "request": request,
             "link_prefix": link_prefix(request),
-            "max_page_items": current_config.max_page_items,
+            "max_folder_items": current_config.max_folder_items,
             "version": __version__,
         }
         | {k: v for k, v in kwargs.items() if v is not None},
@@ -61,15 +61,18 @@ def template_page(
 
 
 def error_page(
-    request: Request, status_code: int, title: str, message: str, *, home_link: bool = False
+    request: Request, status_code: int, title: str, message: str, *, link: str | None = None
 ) -> _TemplateResponse:
+    # No way to a home page that would be refused
+    if link == "/" and not current_config.local_pages_enabled:
+        link = None
     return template_page(
         request,
         "pages/error.jinja-html",
         status_code=status_code,
         title=title,
         message=message,
-        home_link=home_link or None,
+        link=link,
     )
 
 

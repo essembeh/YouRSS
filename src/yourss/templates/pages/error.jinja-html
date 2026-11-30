@@ -5,6 +5,6 @@
 <div class="yourss-empty" role="alert">
   <strong>{{ title }}</strong>
   <span>{{ message }}</span>
-  {% if home_link %}<a class="yourss-btn yourss-empty-action" href="/"><svg><use href="#i-home" /></svg><span>Home page</span></a>{% endif %}
+  {% if link %}<a class="yourss-btn yourss-empty-action" href="{{ link }}"><svg><use href="#i-home" /></svg><span>{{ "Home page" if link == "/" else link }}</span></a>{% endif %}
 </div>
 {% endblock %}

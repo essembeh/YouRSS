@@ -1,6 +1,6 @@
 from pytest import mark
 
-from yourss.routers.utils import split_subscriptions
+from yourss.routers.schema import parse_subscriptions
 from yourss.youtube import parse_channel_reference, parse_playlist_reference, parse_video_reference
 
 CHANNEL_ID = "UCVooVnzQxPSTXTMzSi1s6uw"
@@ -65,5 +65,9 @@ def test_parse_playlist_reference(text: str, expected: str | None) -> None:
     assert parse_playlist_reference(text) == expected
 
 
-def test_split_subscriptions() -> None:
-    assert split_subscriptions(" @b, @a,,@b ,UCx") == ["@b", "@a", "UCx"]
+def test_parse_subscriptions() -> None:
+    first, second = "UCVooVnzQxPSTXTMzSi1s6uw", "UCQsmxaMzYr76Yd1iqMEq8TA"
+    assert parse_subscriptions(f"{second},{first},{second}") == [second, first]
+    assert parse_subscriptions("") == []
+    for text in (",", f"{first},", "@JonnyGiger", f"{first},{second}" * 1000):
+        assert parse_subscriptions(text) is None

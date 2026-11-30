@@ -1,24 +1,26 @@
 /**
- * Shared helpers: DOM queries, the localStorage wrapper, the videos of the page.
+ * Shared helpers: DOM queries, the storage wrappers, the videos of the page.
  */
 export const $ = (selector, root = document) => root.querySelector(selector)
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]
 export const on = (name, handler, options) => document.addEventListener(name, handler, options)
+// "two folders have the same name" -> "Two folders have the same name."
+export const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}.`
 // "1 folder", "2 folders"
 export const counted = (count, what) => `${count} ${what}${count === 1 ? "" : "s"}`
 
 /* ---------- storage: plain strings under a `yourss-` prefix, never fatal ---------- */
-export const store = {
+const storage = (area) => ({
   get(key) {
     try {
-      return localStorage.getItem(`yourss-${key}`)
+      return area().getItem(`yourss-${key}`)
     } catch {
       return null
     }
   },
   set(key, value) {
     try {
-      localStorage.setItem(`yourss-${key}`, value)
+      area().setItem(`yourss-${key}`, value)
     } catch {
       /* private mode */
     }
@@ -26,14 +28,26 @@ export const store = {
   // Every key but those named in `keep`
   clear(keep = []) {
     try {
-      Object.keys(localStorage)
+      Object.keys(area())
         .filter((key) => key.startsWith("yourss-") && !keep.includes(key.slice("yourss-".length)))
-        .forEach((key) => localStorage.removeItem(key))
+        .forEach((key) => area().removeItem(key))
     } catch {
       /* private mode */
     }
   },
-}
+  // What htmx keeps too
+  wipe() {
+    try {
+      area().clear()
+    } catch {
+      /* private mode */
+    }
+  },
+})
+
+// What belongs to the visitor, and what only lasts as long as the tab
+export const store = storage(() => localStorage)
+export const session = storage(() => sessionStorage)
 
 // On / off settings, off until the user turns them on, except those on by default; a toggle stores "1" or "0"
 const FLAG_DEFAULTS = { dock: "1" }

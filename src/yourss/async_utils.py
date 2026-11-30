@@ -132,6 +132,10 @@ async def async_fetch(names: list[str], api: YoutubeApi, *, refresh: bool = Fals
     return [statuses[name] for name in names]
 
 
+# How many handles are scraped at once for the config of a user
+RESOLVE_SLOTS = 4
+
+
 class Folder(BaseModel):
     name: str
     # Channel and playlist ids, each once
@@ -151,7 +155,14 @@ async def resolve_folders(pages: list[Page], api: YoutubeApi) -> UserConfig:
     """The browser only keeps ids: the handles of the file are resolved, each once."""
     names = list(dict.fromkeys(name for page in pages for name in page.channels))
     handles = [name for name in names if is_user(name)]
-    found = await asyncio.gather(*[api.get_channel(handle) for handle in handles], return_exceptions=True)
+    # A few at a time: anyone may ask for the config of a user without password
+    slots = asyncio.Semaphore(RESOLVE_SLOTS)
+
+    async def resolve(handle: str) -> ChannelDescription:
+        async with slots:
+            return await api.get_channel(handle)
+
+    found = await asyncio.gather(*[resolve(handle) for handle in handles], return_exceptions=True)
     ids = {name: name for name in names if is_channel_id(name) or is_playlist_id(name)}
     for handle, channel in zip(handles, found, strict=True):
         if isinstance(channel, ChannelDescription):

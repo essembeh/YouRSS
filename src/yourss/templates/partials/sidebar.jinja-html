@@ -1,9 +1,12 @@
-{% from "partials/macros.jinja-html" import avatar, state_marker %}
 <aside id="yourss-sidebar" class="yourss-sidebar" aria-label="Navigation">
   <div class="yourss-sidebar-head">
     {% if folders is defined %}
-    {# The name of a page opens its menu (partials/page-menu) #}
-    <button type="button" class="yourss-brand yourss-brand-menu" data-action="page-menu" data-align="left" aria-haspopup="menu" aria-expanded="false" title="Menu of this page"><img src="{{ static_url('icons/icon-192.png') }}" width="28" height="28" alt="" /><span>You<em>RSS</em></span><svg class="yourss-brand-caret" aria-hidden="true"><use href="#i-down" /></svg></button>
+    {# The name and the kind of a page open its menu (partials/page-menu); yourss-editor.js names the page of a visitor #}
+    <button type="button" class="yourss-brand-menu" data-action="page-menu" data-align="left" aria-expanded="false" title="Menu of this page">
+      <span class="yourss-kind"><svg class="yourss-kind-icon"><use href="#{{ "i-home" if own_page else "i-server" }}" /></svg></span>
+      <span class="yourss-page-title"><strong data-page-name>{{ "My page" if own_page else user_name }}</strong><small data-page-type>{{ "Local" if own_page else "Hosted" }} page</small></span>
+      <svg class="yourss-brand-caret" aria-hidden="true"><use href="#i-down" /></svg>
+    </button>
     {% else %}
     <a class="yourss-brand" href="{{ home_path|default(request.url.path) }}" title="Reload this page"><img src="{{ static_url('icons/icon-192.png') }}" width="28" height="28" alt="" /><span>You<em>RSS</em></span></a>
     {% endif %}

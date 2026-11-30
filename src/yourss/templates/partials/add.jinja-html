@@ -3,6 +3,6 @@
   <div class="yourss-settings-box">
     {{ dialog_head("Add a channel or a playlist") }}
     {% include "partials/add-form.jinja-html" %}
-    <p class="yourss-settings-note">It is saved in this browser: use <em>Export</em> to copy your page to another device.</p>
+    <p class="yourss-settings-note yourss-own-only">It is saved in this browser: use <em>Export</em> to copy your page to another device.</p>
   </div>
 </dialog>

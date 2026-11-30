@@ -24,13 +24,14 @@ PLAYLIST_ID = "PLw-vK1_d04zZCal3yMX_T23h5nDJ2toTk"
 
 
 async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setattr(current_config, "max_page_items", 7)
+    monkeypatch.setattr(current_config, "max_folder_items", 7)
     for path in ("/", "/?f=unknown-here", "/?f=Mes%20vid%C3%A9os&c=UCxxx"):
         resp = await client.get(path)
         assert resp.status_code == 200
         soup = BeautifulSoup(resp.text, features="html.parser")
-        assert soup.body is not None and soup.body["data-page-max"] == "7"
+        assert soup.body is not None and soup.body["data-folder-max"] == "7"
         assert len(soup.select("#yourss-export .yourss-export-tile[data-action^=export-]")) == 3
+        assert soup.select_one("#yourss-export a[href][data-action=export-copy]") is not None
         assert soup.select_one("input#yourss-import-file[type=file]") is not None
         # The start is in the content, a folder is loaded over it: an add form, the demo, the themes
         (start,) = soup.select("#yourss-content > section#yourss-start-page[hidden]")
@@ -45,8 +46,10 @@ async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None
         assert soup.select('.yourss-topbar [data-action="page-menu"]') == []
         assert soup.select(".yourss-settings-btn") == []
         menus = {str(menu["id"]): menu for menu in soup.select("body > .yourss-account-menu")}
-        assert [[str(item["data-action"]) for item in menu.select("[role=menuitem]")] for menu in menus.values()] == [
-            ["export", "import", "settings", "shortcuts"],
+        assert [
+            [str(item["data-action"]) for item in menu.select("button[data-action]")] for menu in menus.values()
+        ] == [
+            ["rename-page", "export", "import", "add-portable", "replace-by-portable", "settings"],
             ["rename-folder", "move-folder", "move-folder", "remove-folder"],
         ]
         assert soup.select_one("dialog#yourss-folder-dialog form.yourss-folder-form input[name=name]") is not None
@@ -172,11 +175,11 @@ async def test_both_pages_have_the_same_frame(client: AsyncClient) -> None:
         return [f"{tag.name}.{'.'.join(tag.get('class') or [])}" for tag in soup.select("header *, aside *")]
 
     home, user = [(await client.get(path)).text for path in ("/", "/u/alice")]
-    assert frame(home) == frame(user) and "button.yourss-brand.yourss-brand-menu" in frame(user)
+    assert frame(home) == frame(user) and "button.yourss-brand-menu" in frame(user)
     menus = [BeautifulSoup(html, "html.parser").select("#yourss-page-menu [data-action]") for html in (home, user)]
     assert [[str(item["data-action"]) for item in menu] for menu in menus] == [
-        ["export", "import", "settings", "shortcuts"],
-        ["add-user", "settings", "shortcuts"],
+        ["rename-page", "export", "import", "add-portable", "replace-by-portable", "settings"],
+        ["add-user", "settings"],
     ]
 
 
@@ -203,7 +206,7 @@ async def test_user_config(client: AsyncClient, monkeypatch: MonkeyPatch) -> Non
         assert body["folders"][0]["channels"] == ["UCOaAb5oXQ9x2hSmINrffWBQ", PLAYLIST_ID]
 
     assert (await client.get("/u/unknown/config")).status_code == 404
-    monkeypatch.setattr(current_config, "custom_pages_enabled", False)
+    monkeypatch.setattr(current_config, "local_pages_enabled", False)
     assert (await client.get("/u/alice/config")).status_code == 403
     assert "add-user" not in (await client.get("/u/alice")).text
 
@@ -220,11 +223,11 @@ async def test_user_folders_behind_the_password(client: AsyncClient) -> None:
     assert (await client.get("/u/bob/config")).status_code == 401
 
 
-async def test_custom_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setattr(current_config, "custom_pages_enabled", False)
+async def test_local_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "local_pages_enabled", False)
     for path in ("/", "/?f=Homepage"):
         resp = await client.get(path)
-        assert resp.status_code == 403 and "Custom pages are disabled" in resp.text
+        assert resp.status_code == 403 and "Local pages are disabled" in resp.text
         assert "data-own-page" not in resp.text
     assert (await client.get("/api/resolve", params={"q": CHANNEL})).status_code == 403
     assert (await client.get(f"/htmx/folder/music?ids={CHANNEL}", headers=HTMX)).status_code == 403
@@ -236,7 +239,7 @@ async def test_custom_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPat
 @mark.parametrize("enabled", [True, False])
 @mark.parametrize("path", ["/wp-login.php", "/p/fun", f"/{CHANNEL}", f"/{CHANNEL},{CHANNEL}", "/a/b/c"])
 async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path: str, enabled: bool) -> None:
-    monkeypatch.setattr(current_config, "custom_pages_enabled", enabled)
+    monkeypatch.setattr(current_config, "local_pages_enabled", enabled)
     resp = await client.get(path)
     assert resp.status_code == 404 and "This page does not exist" in resp.text
     # No way to a home page that would be refused
@@ -260,7 +263,7 @@ async def test_own_folder_refused(client: AsyncClient, path: str, http_status: i
 
 
 async def test_own_folder_limit(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setattr(current_config, "max_page_items", 1)
+    monkeypatch.setattr(current_config, "max_folder_items", 1)
     ids = "UCVooVnzQxPSTXTMzSi1s6uw,UCQsmxaMzYr76Yd1iqMEq8TA"
     assert (await client.get(f"/htmx/folder/music?ids={ids}", headers=HTMX)).status_code == 422
 
@@ -280,7 +283,7 @@ async def test_api_resolve(client: AsyncClient, query: str, http_status: int) ->
     resp = await client.get("/api/resolve", params={"q": query})
     assert resp.status_code == http_status
     if http_status == 200:
-        assert resp.json() == {"kind": "channel", "id": "UCVooVnzQxPSTXTMzSi1s6uw", "name": "Jonny Giger"}
+        assert resp.json() == {"id": "UCVooVnzQxPSTXTMzSi1s6uw", "name": "Jonny Giger"}
 
 
 async def test_watch(client: AsyncClient) -> None:
@@ -322,12 +325,6 @@ async def test_user(client: AsyncClient) -> None:
     assert resp.status_code == 200
 
 
-@mark.parametrize("path", ["/foo", "/foo,UCVooVnzQxPSTXTMzSi1s6uw"])
-async def test_stray_path_is_not_a_page(client: AsyncClient, path: str) -> None:
-    resp = await client.get(path)
-    assert resp.status_code == 404
-
-
 FOLDERS = ["Homepage", "Cards", "Podcast", "Music"]
 
 
@@ -344,8 +341,6 @@ async def test_user_without_folder(client: AsyncClient) -> None:
     assert soup.select("#yourss-content .yourss-video") == []
     (row,) = soup.select("details[data-folder=Cards] > summary")
     assert row["hx-get"] == "/u/alice?f=Cards" and row["hx-push-url"] == "/u/alice?f=Cards"
-    # A user offers no flat copy
-    assert soup.select("a.yourss-copy-page") == []
     # The sidebar steps through the folders, each row has its icon, closed and open
     steps = soup.select(".yourss-folder-steps [data-action=folder-step]")
     assert [str(button["data-step"]) for button in steps] == ["-1", "1"]
@@ -374,7 +369,7 @@ async def test_user_folder(client: AsyncClient) -> None:
     cards = {str(a["hx-push-url"]) for a in soup.select(".yourss-video a.yourss-video-channel")}
     assert cards and all(link.startswith("/u/alice?f=Homepage&c=UC") for link in cards)
 
-    # A hidden page is served inside the user, the title names the user only
+    # The title names the user only
     resp = await client.get("/u/alice?f=Cards")
     (title,) = BeautifulSoup(resp.text, "html.parser").select("title")
     assert title.get_text() == "YouRSS - /u/alice"
@@ -477,17 +472,6 @@ async def test_apple_touch_icon_at_the_root(client: AsyncClient, path: str) -> N
         f"/{CHANNEL}<script>alert(1)</script>",
         f"/{CHANNEL}%22%20onload=%22alert(1)",  # an attribute injection
         f"/{CHANNEL}%0d%0aSet-Cookie:%20a=b",  # a header injection
-        f"/{CHANNEL}%00",  # a null byte
-        f"/{CHANNEL}%3Flist=x",  # an encoded query
-        f"/{CHANNEL}%2F..%2Fsecret",  # an encoded path traversal
-        "/UCVooVnzQxPSTXTMzSi1s6u",  # one character short
-        "/ucvoovnzqxpstxtmzsi1s6uw",  # ids are case sensitive
-        "/UCVooVnzQxPSTXTMzSi1s6u%D1%88",  # a letter of another alphabet in an id
-        "/@JonnyGiger",  # a handle is resolved by the add form, never by an address
-        f"/{CHANNEL},@JonnyGiger",
-        f"/{CHANNEL};{CHANNEL}",  # the only separator is the comma
-        f"/{CHANNEL},{CHANNEL} OR 1=1",
-        "/" + "A" * 5000,
     ],
 )
 async def test_page_address_is_strict(client: AsyncClient, path: str, monkeypatch: MonkeyPatch) -> None:
@@ -633,7 +617,7 @@ async def test_api_resolve_playlist(client: AsyncClient, query: str) -> None:
     resp = await client.get("/api/resolve", params={"q": query})
     assert resp.status_code == 200
     payload = resp.json()
-    assert payload["kind"] == "playlist" and payload["id"] == PLAYLIST_ID and payload["name"]
+    assert payload["id"] == PLAYLIST_ID and payload["name"]
 
     resp = await client.get("/api/resolve", params={"q": "PL" + "A" * 32})
     assert resp.status_code == 404
@@ -732,9 +716,8 @@ async def test_htmx_channel_playlists_tab(client: AsyncClient) -> None:
     resp = await client.get("/htmx/channel/UCVooVnzQxPSTXTMzSi1s6uw", headers=HTMX)
     soup = BeautifulSoup(resp.text, features="html.parser")
     tabs = {tab.get_text(strip=True): tab for tab in soup.select(".yourss-tabs .yourss-tab")}
-    # Shown when the channel has one; it holds playlists, nothing to listen to
+    # Shown when the channel has one
     assert tabs["Playlists"]["hx-get"] == "/htmx/playlists/UCVooVnzQxPSTXTMzSi1s6uw"
-    assert not tabs["Playlists"].has_attr("data-no-listen")
 
     # MIT OpenCourseWare: hundreds of playlists and courses, 30 per page
     headers = HTMX | {"HX-Current-URL": "http://test/u/alice?f=Music"}

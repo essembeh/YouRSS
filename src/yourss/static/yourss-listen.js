@@ -15,7 +15,7 @@ export function withListen(href, on = true) {
   if (on) {
     url.searchParams.set("listen", "")
   }
-  return url.toString().replace(/([?&])listen=(&|$)/, "$1listen$2")
+  return url.toString().replace(/([?&])listen=(&|#|$)/, "$1listen$2")
 }
 
 /* ---------- screen kept on while it plays: an embedded player stops with the screen ---------- */

@@ -9,7 +9,7 @@
 {% block content %}
 <div id="yourss-bookmark-notice" class="yourss-notice" role="status" hidden>
   <svg><use href="#i-bookmark" /></svg>
-  <span><strong>Bookmark this address</strong>, or add it to your home screen: it holds your page as it is now.</span>
+  <span><strong>Bookmark this address</strong>, or add it to your home screen: this page only lives in it. <a href="/"><u>Go to my page</u></a></span>
   <button type="button" class="yourss-icon-btn is-small" data-action="dismiss" aria-label="Dismiss"><svg><use href="#i-close" /></svg></button>
 </div>
 <div id="yourss-fetch-status"></div>
@@ -41,7 +41,7 @@
       {% include "partials/add-form.jinja-html" %}
       <div class="yourss-start-actions">
         <button type="button" class="yourss-btn" data-action="new-folder"><svg><use href="#i-folder-plus" /></svg><span>New folder</span></button>
-        <button type="button" class="yourss-btn" data-action="import"><svg><use href="#i-folder-open" /></svg><span>Import a file</span></button>
+        <button type="button" class="yourss-btn yourss-own-only" data-action="import"><svg><use href="#i-folder-open" /></svg><span>Import a file</span></button>
       </div>
     </div>
 

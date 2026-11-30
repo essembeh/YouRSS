@@ -51,9 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 async def unknown_user(request: Request, error: UnknownUser) -> Response:
     """An unknown user is a page, like an unknown folder or page, not a JSON detail."""
-    return error_page(
-        request, 404, "This user does not exist", "No user of this instance has this address.", home_link=True
-    )
+    return error_page(request, 404, "This user does not exist", "No user of this instance has this address.", link="/")
 
 
 async def login_required(request: Request, error: LoginRequired) -> Response:

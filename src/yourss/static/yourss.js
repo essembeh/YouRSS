@@ -17,20 +17,21 @@
  * `density-*` on body; `clean-titles` on html. Elements of the watched feature carry `data-watched-feature`.
  *
  * Everything is client side: theme, density, switches and watched videos live in localStorage
- * (`yourss-*` keys) and never reach the server.
+ * (`yourss-*` keys) and never reach the server; sessionStorage holds what only lasts as long as the tab.
  *
  * ES modules without a build step, resolved by the import map of the base template:
  * `yourss/core` (helpers, storage, questions), `yourss/watched` (watched videos, counters), `yourss/player`
  * (YouTube player), `yourss/listen` (listen mode), `yourss/folders` and `yourss/swipe` (moving inside a page), the page of a
- * visitor in `yourss/page` (model), `yourss/share` (export, import) and `yourss/editor` (interface), and this entry point
+ * visitor in `yourss/page` (model), `yourss/share` (export, import), `yourss/editor` (interface) and `yourss/add` (add form), and this entry point
  * (settings, keyboard, commands, htmx hooks).
  */
-import { $, $$, ask, counted, flag, focusVideo, focusedVideo, listening, on, store, tell, videoOf, visibleVideos } from "yourss/core"
+import { $, $$, ask, flag, focusVideo, focusedVideo, listening, on, session, store, videoOf, visibleVideos } from "yourss/core"
 import { applyWatched, captureFeed, feedIds, setWatched } from "yourss/watched"
 import { folderEls, folderLoaded, markActiveChannel, moveChannel, showFolder, stepFolder, syncChannelFromUrl, syncFolderFromUrl, unfold } from "yourss/folders"
 import { enterListen, listenInUrl, listenNav, listenNavGo, listenNavUnfold, listenRefresh, withListen } from "yourss/listen"
-import { initOwnPage, editorActions, channelsOf, prepareAdd, removeChannel, saveChannels } from "yourss/editor"
-import { PAGE_KEYS, isOwnPage, maxChannels, readPage } from "yourss/page"
+import { initOwnPage, editorActions } from "yourss/editor"
+import { addActions, openAddDialog } from "yourss/add"
+import { PAGE_KEYS, readPage, sizeText } from "yourss/page"
 import "yourss/swipe"
 import {
   closePlayer,
@@ -141,93 +142,6 @@ function cardInNextRow(videos, current, down) {
   return row[0].el
 }
 
-/* ---------- page of a visitor: its channels are kept by yourss-editor.js (docs/specs/landing-page.md) ---------- */
-function showAddError(form, message) {
-  const error = $(".yourss-add-error", form)
-  error.textContent = message
-  error.hidden = message === ""
-}
-
-// What one entry of the form names: its id and name, or why there is none
-async function resolveEntry(entry) {
-  const response = await fetch(`/api/resolve?q=${encodeURIComponent(entry)}`)
-  // An unexpected failure of the server has no JSON body
-  const body = await response.json().catch(() => ({}))
-  if (response.status >= 500) {
-    throw new Error(`The server failed (error ${response.status}), try again`)
-  }
-  return response.ok ? body : { problem: typeof body.detail === "string" ? body.detail : `${entry} is not valid` }
-}
-
-// The server resolves each entry, one at a time, to a channel or playlist id, the browser saves them together.
-async function addChannels(form) {
-  const entries = [...new Set(form.elements.q.value.split(/[\s,]+/).filter(Boolean))]
-  if (entries.length === 0 || form.classList.contains("is-busy")) {
-    return
-  }
-  const limit = maxChannels()
-  const tooMany = `A folder holds at most ${limit} channels and playlists`
-  if (entries.length > limit) {
-    showAddError(form, `${tooMany}: this list has ${entries.length}`)
-    return
-  }
-  const submit = $(".yourss-add-submit", form)
-  const label = submit.textContent
-  // The dialog closed while a list is resolved: nothing is added
-  let closed = false
-  form.closest("dialog")?.addEventListener("close", () => (closed = true), { once: true })
-  form.classList.add("is-busy")
-  showAddError(form, "")
-  try {
-    const found = new Map()
-    const failed = []
-    for (const [index, entry] of entries.entries()) {
-      if (entries.length > 1) {
-        submit.textContent = `${index + 1} / ${entries.length}`
-      }
-      // oxlint-disable-next-line no-await-in-loop -- one request to Youtube at a time
-      const { id, name, problem } = await resolveEntry(entry)
-      if (closed) {
-        return
-      }
-      if (problem) {
-        failed.push({ entry, problem })
-      } else {
-        found.set(id, name)
-      }
-    }
-    const channels = channelsOf(form)
-    const added = [...found.keys()].filter((id) => !channels.includes(id))
-    const failures = failed.map(({ entry }) => entry).join(", ")
-    if (added.length === 0) {
-      const known = found.size === 1 ? `${[...found.values()][0]} is already in this folder` : "They are already in this folder"
-      const problem = entries.length === 1 ? failed[0]?.problem : failures && `Nothing found for ${failures}`
-      showAddError(form, problem || known)
-    } else if (channels.length + added.length > limit) {
-      showAddError(form, `${tooMany}: remove ${channels.length + added.length - limit} first`)
-    } else {
-      if (failed.length > 0) {
-        await tell("Not everything was added", `Nothing found for ${failures}. The rest (${added.length}) is added.`)
-      }
-      saveChannels(form, [...channels, ...added])
-    }
-  } catch (error) {
-    // fetch fails with a TypeError
-    showAddError(form, error instanceof TypeError ? "The server cannot be reached" : error.message)
-  } finally {
-    submit.textContent = label
-    form.classList.remove("is-busy")
-  }
-}
-
-function openAddDialog(el) {
-  if (isOwnPage && prepareAdd(el)) {
-    const dialog = $("#yourss-add")
-    dialog.showModal()
-    $("input", dialog).focus()
-  }
-}
-
 /* ---------- images ---------- */
 // Portrait thumbnails (shorts) are flagged so that CSS can switch the aspect ratio.
 function flagPortrait(img) {
@@ -303,12 +217,12 @@ const actions = {
     }
   },
   "reset-all": async () => {
-    const { folders } = readPage()
-    const channels = folders.reduce((total, folder) => total + folder.channels.length, 0)
-    const what = `your page (${counted(folders.length, "folder")}, ${counted(channels, "subscription")}), the settings and the watched videos`
-    if (await ask("Reset all", `Delete ${what} from this browser? Export your page first to keep a copy.`, "Delete all")) {
+    const page = readPage()
+    const what = `your local page ${page.name} (${sizeText(page)}), the settings and the watched videos`
+    if (await ask("Reset all", `Delete ${what} from this browser? To keep a copy of the page, export it first from its menu.`, "Delete all")) {
       store.clear()
-      // Without the query and the fragment: an import link still in the address would bring the folders back
+      session.wipe()
+      // Without the query and the fragment: the page of the address would be shown instead of the blank one
       location.replace(location.pathname)
     }
   },
@@ -318,17 +232,9 @@ const actions = {
     applySearch()
     $("#yourss-search").focus()
   },
-  "add-channel": openAddDialog,
-  // An example of the add form goes in its field, ready to be submitted
-  "add-example": (el) => {
-    const form = el.closest("form")
-    form.elements.q.value = el.textContent.trim()
-    form.elements.q.focus()
-    showAddError(form, "")
-  },
-  "remove-channel": removeChannel,
   "scroll-top": () => window.scrollTo({ top: 0, behavior: "smooth" }),
   ...editorActions,
+  ...addActions,
 }
 
 on("click", (event) => {
@@ -377,32 +283,16 @@ on("click", (event) => {
   }
 })
 
+// A click with a modifier is the browser's (new tab, new window): htmx would load the link in the page
+on("click", (event) => {
+  if ((event.ctrlKey || event.metaKey || event.shiftKey) && event.target.closest("a[hx-get]")) {
+    event.stopPropagation()
+  }
+}, { capture: true })
+
 on("input", (event) => {
   if (event.target.id === "yourss-search") {
     applySearch()
-  }
-  // Typing again clears the error of the previous attempt
-  const form = event.target.closest(".yourss-add-form")
-  if (form) {
-    showAddError(form, "")
-  }
-})
-
-// A field of one line drops the line breaks of what is pasted: a list of one id per line would be glued
-on("paste", (event) => {
-  const text = event.clipboardData?.getData("text/plain").trim() ?? ""
-  const field = event.target
-  if (field.matches?.('.yourss-add-form input[name="q"]') && /[\r\n]/.test(text)) {
-    event.preventDefault()
-    field.setRangeText(text.replace(/\s+/g, " "), field.selectionStart, field.selectionEnd, "end")
-    showAddError(field.form, "")
-  }
-})
-
-on("submit", (event) => {
-  if (event.target.matches(".yourss-add-form:not(.yourss-folder-form)")) {
-    event.preventDefault()
-    addChannels(event.target)
   }
 })
 
@@ -425,8 +315,8 @@ on("keydown", (event) => {
   if (typing || event.ctrlKey || event.metaKey || event.altKey) {
     return
   }
-  // No other page shortcut while a dialog is open.
-  if ($("dialog[open]")) {
+  // No other page shortcut while a dialog or a menu is open.
+  if ($("dialog[open], .yourss-account-menu:not([hidden])")) {
     return
   }
   const video = focusedVideo()
@@ -473,7 +363,7 @@ on("htmx:configRequest", (event) => {
 })
 on("htmx:afterSettle", refresh)
 on("htmx:pushedIntoHistory", () => {
-  // The address to bookmark is gone
+  // The notice is about the page as it was opened
   $("#yourss-bookmark-notice")?.setAttribute("hidden", "")
   markActiveChannel()
   // The links of the page do not carry the mode: the address keeps it while it lasts

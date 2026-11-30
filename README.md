@@ -14,8 +14,10 @@
 | ![Home page](./images/yourss_home.png) | ![Player](./images/yourss_player.png) |
 | **A channel, opened inside its folder** | **The menu of your page** |
 | ![Channel view](./images/yourss_channel.png) | ![Menu](./images/yourss_menu.png) |
-| **Export: an address, a QR code or a file** | **The folders of a user, added to your page** |
+| **Export: an address, a QR code or a file** | **The folders of a hosted page, added to yours** |
 | ![Export](./images/yourss_export.png) | ![Add to my page](./images/yourss_user.png) |
+| **A portable page and its menu** | |
+| ![Portable page](./images/yourss_portable.png) | |
 
 <p align="center">
   <img src="./images/yourss_mobile_menu.png" alt="YouRSS on mobile: the folders and their channels" width="30%">
@@ -33,15 +35,25 @@
 
 ## ✨ Features
 
-### 🧱 Build your own page
+### 🗂️ Three kinds of pages
+
+| | Address | Where it lives | Who changes it |
+| --- | --- | --- | --- |
+| 🏠 **Local page** | `/` | your browser | you |
+| 🔗 **Portable page** | `/#page=…` | its address: a bookmark, a link, a QR code | you, each change makes another address |
+| 🗄️ **Hosted page** | `/u/<user>` | the instance | its administrator |
+
+The icon and the color at the top of the sidebar tell them apart. The settings and the watched videos are those of your browser, whatever the page.
+
+### 🧱 Build your local page
 
 No account: your page is kept by your browser.
 
-- the home page is your page: it starts with a *Homepage* folder, add your first channel there or start from the demo
+- the home page is your *local* page: it starts with a *Homepage* folder, add your first channel there or start from the demo
 - sort your channels and playlists into folders: create, rename, move and delete them from the sidebar
 - a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address. Several at once, separated by commas or spaces
 
-A click on *YouRSS*, at the top of the sidebar, opens the menu of your page: export, import, settings and shortcuts.
+A click on its name, at the top of the sidebar, opens the menu of your page: rename, export, import and settings.
 
 ### 💾 Save it, take it elsewhere
 
@@ -49,15 +61,18 @@ Your page only lives in your browser: *Export* is its backup, and the way to ano
 
 | | To share | To keep |
 | --- | --- | --- |
-| **Address** | open it on another device | bookmark it, or add it to the home screen of a phone |
+| **Address** | a page of its own, to open anywhere | drag it to the bookmarks bar, or add it to the home screen of a phone |
 | **QR code** | scan it with another phone | save its image (long press or right click), handy in the gallery of a phone |
 | **JSON file** | send it | the only one without a size limit: a big page does not fit in a QR code |
 
 - *Import a file* takes the JSON file or the image of the QR code, and replaces your folders after asking. Your settings and the videos you watched stay
+- *Rename*, in the menu, names the page: its bookmark takes this name
+- opening an *Address* shows a *portable* page, without changing your local one: bookmark as many as you want. Its menu adds it to your local page, or replaces it
+- editing a portable page makes another address, going back undoes it: export it again to keep the change
 - each of them is a copy of your page at that moment: export it again after a change, a dot on the menu reminds you
 - the image of a QR code is read by your browser, and your folders are never sent with the address
 
-### 👥 Pages shared by the instance
+### 👥 Hosted pages
 
 The administrator of an instance can declare *users*, whose *pages* are named lists of channels and playlists, behind a password or not. They look like your own page, at `/u/<user>`, and follow the changes of the administrator.
 
@@ -176,8 +191,8 @@ Then visit [http://localhost:8000/](http://localhost:8000/)
 
 | VARIABLE | DEFAULT | HELM VALUE | DESCRIPTION |
 |----------|---------|------------|-------------|
-| YOURSS_CUSTOM_PAGES_ENABLED | `True` | `yourss.customPagesEnabled` | Let visitors build their own page, kept in their browser. If set to `false`, the home page shows an error (`403`), and only the *users* remain |
-| YOURSS_MAX_PAGE_ITEMS | `20` | `yourss.maxPageItems` | How many channels and playlists a folder of the page of a visitor may hold. The pages of the *users* are not limited |
+| YOURSS_LOCAL_PAGES_ENABLED | `True` | `yourss.localPagesEnabled` | Local and portable pages: let visitors build their own, kept in their browser or in an address. If set to `false`, the home page shows an error (`403`), and only the *users* remain |
+| YOURSS_MAX_FOLDER_ITEMS | `20` | `yourss.maxFolderItems` | How many channels and playlists a folder of a local or portable page may hold. The hosted pages are not limited |
 | YOURSS_API_DOCS_ENABLED | `False` | `yourss.apiDocsEnabled` | If set to `true`, the generated API documentation is served at `/docs`, `/redoc` and `/openapi.json`. Meant for development: it is off in the docker image and in the Helm chart |
 | YOURSS_USERS_FILE |  | `yourss.users` | The users of the instance and their pages, in a YAML file (the Helm chart builds it from the values and stores it in a *Secret*) |
 | YOURSS_CACHE_ENABLED | `False` | `yourss.cacheEnabled` | Keep the RSS feeds and the channel metadata (name, avatar) on disk. A feed younger than `YOURSS_CACHE_RSS_TTL` is served without asking Youtube, and when the fetch fails (Youtube's daily transient `404` windows, errors, timeouts) a feed younger than `YOURSS_CACHE_RSS_FALLBACK_TTL` is served instead of the error. Off by default: nothing is cached, every page load fetches its feeds and scrapes a page per channel |
@@ -224,16 +239,17 @@ users:
 - the home page is now the page of the visitor. The pages made of ids (`/UC…,PL…`) are gone: paste the ids of their address in the *Add* field of a folder
 - the published pages (`/p/<name>`) are gone: `publish` is still accepted in the users file, and ignored
 - a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` is gone
-- `YOURSS_MAX_PAGE_ITEMS` now limits a folder instead of a page, `20` by default instead of `12`
+- `YOURSS_CUSTOM_PAGES_ENABLED` is now `YOURSS_LOCAL_PAGES_ENABLED` (`yourss.localPagesEnabled`): **the former name is ignored**, rename it if you had turned these pages off
+- `YOURSS_MAX_PAGE_ITEMS` is now `YOURSS_MAX_FOLDER_ITEMS` (`yourss.maxFolderItems`): it limits a folder instead of a page, `20` by default instead of `12`
 
-## 🚫 Disable custom pages
+## 🚫 Disable the local and portable pages
 
 By default the home page lets any visitor build a page, kept in their browser.
 The administrator of an instance can turn this off, for example to keep the instance for the *users* declared in the configuration:
 
-- set `YOURSS_CUSTOM_PAGES_ENABLED=false`, or `yourss.customPagesEnabled: false` in the Helm values
+- set `YOURSS_LOCAL_PAGES_ENABLED=false`, or `yourss.localPagesEnabled: false` in the Helm values
 - the home page then shows an error (`403`), and channels can no longer be added
-- the configured users (`/u/<name>`) keep working
+- the hosted pages (`/u/<user>`) keep working
 
 > Note: this does not make the instance private, the routes which feed the pages (`/htmx/...`) still answer for any channel.
 
@@ -241,9 +257,10 @@ The administrator of an instance can turn this off, for example to keep the inst
 
 | Address | What it shows |
 | --- | --- |
-| `http://yourss.local/` | your page, on the last folder you opened |
+| `http://yourss.local/` | your *local* page, on the last folder you opened |
 | `http://yourss.local/?f=Homepage` | one of your folders, in this browser only: use *Export* to share your page |
-| `http://yourss.local/u/alice` | the page of the user *alice*, on the last folder you opened |
+| `http://yourss.local/#page=…` | a *portable* page, exported, held by its address only |
+| `http://yourss.local/u/alice` | the *hosted* page of the user *alice*, on the last folder you opened |
 | `http://yourss.local/u/alice?f=fun` | one of its folders |
 | any of them, then `&c=UC…` or `&p=PL…` | a channel or a playlist, opened inside the folder |
 | any of them, then `?listen` or `&listen` | the same, in the *Listen* mode |

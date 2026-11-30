@@ -12,11 +12,6 @@ from ..youtube.cache import known_channel
 _OLDEST = datetime.min.replace(tzinfo=UTC)
 
 
-def split_subscriptions(text: str) -> list[str]:
-    """Names of an address, in their order, without duplicates."""
-    return list(dict.fromkeys(name for name in map(str.strip, text.split(",")) if name))
-
-
 def page_entries(statuses: list[SubscriptionStatus]) -> list[SubscriptionStatus]:
     """What the sidebar lists, every subscription whatever its state (docs/specs/fetch-errors.md §3).
 

@@ -362,7 +362,8 @@ export function closePlayer() {
     stageEl()?.remove()
     document.body.style.removeProperty("--stage-h")
   })
-  if (shown) {
+  // Listening to a page without any video shows no stage
+  if (shown || listening()) {
     hooks.onClose?.()
   }
 }

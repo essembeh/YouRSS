@@ -34,18 +34,17 @@ router = APIRouter()
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
     """The page of the visitor: an empty shell, its folders live in the browser (docs/specs/landing-page.md)."""
-    if not current_config.custom_pages_enabled:
+    if not current_config.local_pages_enabled:
         return error_page(
             request,
             HTTP_403_FORBIDDEN,
-            "Custom pages are disabled",
+            "Local pages are disabled",
             "The administrator of this instance does not let visitors build their own page.",
         )
     return template_page(
         request,
         "pages/home.jinja-html",
         title="Home",
-        home_path="/",
         folders=[],
         own_page=True,
     )
@@ -173,7 +172,7 @@ async def user_page(
         "user_name": user.name,
         "folders": user.pages,
         "protected": user.password is not None,
-        "custom_pages": current_config.custom_pages_enabled or None,
+        "local_pages": current_config.local_pages_enabled,
     }
     if name == "":
         return template_page(request, "pages/view.jinja-html", **tree)
@@ -182,9 +181,9 @@ async def user_page(
         if is_htmx(request):
             raise HTTPException(HTTP_404_NOT_FOUND)
         message = f"The user /u/{user.name} has no such folder."
-        return error_page(request, HTTP_404_NOT_FOUND, "This folder does not exist", message, home_link=True)
+        return error_page(request, HTTP_404_NOT_FOUND, "This folder does not exist", message, link=request.url.path)
     statuses = await async_fetch(folder.channels, api=YoutubeApi())
-    return template_page(
+    out = template_page(
         request,
         "partials/folder.jinja-html" if is_htmx(request) else "pages/view.jinja-html",
         link_prefix=f"{folder_address(f'/u/{user.name}', folder.name)}&",
@@ -192,13 +191,16 @@ async def user_page(
         **tree,
         **page_context(statuses),
     )
+    # The same address is a page or a fragment: the browser must not take one for the other
+    out.headers["Vary"] = "HX-Request"
+    return out
 
 
 @router.get("/u/{username}/config")
 async def user_config(user: User = Depends(get_auth_user)) -> UserConfig:
     """The folders of a user as a page of a visitor holds them, to be added to it (docs/specs/landing-page.md §6).
     Under the path of the user, which its login cookie is bound to."""
-    if not current_config.custom_pages_enabled:
+    if not current_config.local_pages_enabled:
         raise HTTPException(HTTP_403_FORBIDDEN)
     return await resolve_folders(user.pages, YoutubeApi())
 
@@ -210,5 +212,5 @@ async def not_found(request: Request) -> HTMLResponse:
         HTTP_404_NOT_FOUND,
         "This page does not exist",
         "No page of this instance has this address.",
-        home_link=current_config.custom_pages_enabled,
+        link="/",
     )

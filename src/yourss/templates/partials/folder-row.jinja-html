@@ -7,7 +7,7 @@
         <span class="yourss-label">{{ folder_name }}</span>
         <span class="yourss-badge yourss-count" data-watched-feature data-folder-count="{{ folder_name }}" hidden></span>
         {% if own_page %}
-        <button type="button" class="yourss-icon-btn is-small yourss-row-btn yourss-folder-add" data-action="folder-menu" aria-haspopup="menu" aria-expanded="false" title="Rename, move or delete this folder" aria-label="Actions of this folder"><svg><use href="#i-more" /></svg></button>
+        <button type="button" class="yourss-icon-btn is-small yourss-row-btn yourss-folder-add" data-action="folder-menu" aria-expanded="false" title="Rename, move or delete this folder" aria-label="Actions of this folder"><svg><use href="#i-more" /></svg></button>
         <button type="button" class="yourss-icon-btn is-small yourss-row-btn yourss-folder-add" data-action="add-channel" title="Add a channel or a playlist to this folder (a)" aria-label="Add a channel or a playlist"><svg><use href="#i-plus" /></svg></button>
         {% endif %}
         <button type="button" class="yourss-icon-btn is-small yourss-row-btn" data-watched-feature data-action="mark-feed-watched" title="Mark every video of this folder as watched"><svg><use href="#i-check-all" /></svg></button>

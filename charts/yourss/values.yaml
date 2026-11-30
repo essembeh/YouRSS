@@ -12,11 +12,11 @@ yourss:
 
   # --- Application settings: each value maps to one YOURSS_* environment variable
 
-  # YOURSS_CUSTOM_PAGES_ENABLED: let visitors build their own page. When false, only
-  # the user pages below remain
-  customPagesEnabled: true
-  # YOURSS_MAX_PAGE_ITEMS: how many channels and playlists a folder of that page may hold
-  maxPageItems: 20
+  # YOURSS_LOCAL_PAGES_ENABLED: local and portable pages, built by the visitors. When false, only
+  # the hosted pages below remain
+  localPagesEnabled: true
+  # YOURSS_MAX_FOLDER_ITEMS: how many channels and playlists a folder of these pages may hold
+  maxFolderItems: 20
   # YOURSS_API_DOCS_ENABLED: serve the generated API documentation (/docs, /redoc, /openapi.json)
   apiDocsEnabled: false
   # YOURSS_CACHE_ENABLED: keep the RSS feeds and the channel metadata (name, avatar) on disk. A

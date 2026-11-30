@@ -83,7 +83,6 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; flex: none; }
 .yourss-spacer { flex: 1; }
-.yourss-muted { color: var(--fg-muted); }
 [hidden] { display: none !important; }
 /* The page behind an open dialog does not scroll */
 html:has(dialog[open]) { overflow: hidden; }
@@ -106,7 +105,20 @@ html:has(dialog[open]) { overflow: hidden; }
 .yourss-sidebar .yourss-filter button { flex: 1; }
 .yourss-brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; }
 .yourss-brand em { font-style: normal; color: var(--accent); }
-.yourss-brand-menu { position: relative; height: 42px; padding: 0 .5rem; margin-left: -.25rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
+/* The kind of a page, told apart by its icon, its name and its color */
+/* local: blue, portable: yellow, hosted: pink */
+body { --kind: var(--cyan, #4ea8ff); --kind-fg: #0b0716; }
+body[data-page-kind="portable"] { --kind: #ffe14d; }
+body[data-page-kind="hosted"] { --kind: #ff5ce8; }
+[data-theme="light"] body { --kind: #1a6fd0; --kind-fg: #fff; }
+[data-theme="light"] body[data-page-kind="portable"] { --kind: #ffd21f; --kind-fg: #0b0716; --kind-text: #8a6500; }
+[data-theme="light"] body[data-page-kind="hosted"] { --kind: #c2188f; }
+.yourss-brand-menu { display: flex; flex: 1; align-items: center; gap: .65rem; min-width: 0; padding: .35rem .5rem; margin: 0 -.25rem; border: 0; border-radius: 12px; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.yourss-kind { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--kind); color: var(--kind-fg); }
+.yourss-kind svg { width: 23px; height: 23px; }
+.yourss-page-title { flex: 1; min-width: 0; line-height: 1.2; }
+.yourss-page-title strong { display: block; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yourss-page-title small { color: var(--kind-text, var(--kind)); font-size: .75rem; font-weight: 600; }
 .yourss-brand-menu:is(:hover, [aria-expanded="true"]) { background: var(--bg-hover); }
 .yourss-brand-caret { width: 16px; height: 16px; color: var(--fg-muted); transition: transform .15s; }
 .yourss-brand-menu[aria-expanded="true"] .yourss-brand-caret { transform: rotate(180deg); }
@@ -136,7 +148,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .yourss-nav-item img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
 /* Channel without a known avatar: its initial in a disc of the same size */
 .yourss-avatar-none { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--bg-hover); color: var(--fg-muted); font-weight: 700; font-size: .8rem; text-transform: uppercase; }
-.yourss-video-channel .yourss-avatar-none { width: 22px; height: 22px; font-size: .68rem; }
 .yourss-hero-avatar.yourss-avatar-none { font-size: 2.6rem; }
 .yourss-hero-avatar.yourss-avatar-none svg { width: 42px; height: 42px; }
 .yourss-nav-item svg { width: 22px; height: 22px; color: var(--fg-muted); }
@@ -173,6 +184,8 @@ html:has(dialog[open]) { overflow: hidden; }
 .yourss-sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .yourss-footer { display: flex; flex-direction: column; gap: .4rem; font-size: .8rem; color: var(--fg-muted); padding: .25rem .25rem 0; }
 .yourss-footer-row { display: flex; align-items: center; gap: .4rem; }
+.yourss-footer-source { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .55rem; margin-left: -.35rem; border-radius: 8px; }
+.yourss-footer-source:hover { background: var(--bg-hover); color: var(--fg); }
 .yourss-footer svg { fill: currentColor; stroke: none; }
 .yourss-footer .yourss-icon-btn svg { fill: none; stroke: currentColor; }
 
@@ -272,7 +285,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .yourss-home-how li { display: flex; gap: .75rem; }
 .yourss-home-how li > svg { width: 1.4rem; height: 1.4rem; color: var(--accent); }
 .yourss-home-how span { font-size: .88rem; color: var(--fg-muted); }
-.yourss-home-how span svg { vertical-align: -.2em; color: var(--fg); }
 .yourss-home-how strong { display: block; margin-bottom: .2rem; color: var(--fg); font-size: .95rem; }
 /* Phones: the ways to start must show without scrolling, so the hero and the cards are trimmed */
 @media (max-width: 559px) {
@@ -584,6 +596,7 @@ button.yourss-nav-item { width: 100%; border: 0; background: transparent; text-a
   .yourss-topbar .yourss-filter button { padding: 0 .55rem; }
   .yourss-folder-nav .yourss-icon-btn:disabled { opacity: .3; }
   .yourss-folder-name { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font-weight: 600; font-size: .9rem; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .yourss-folder-name .yourss-kind-icon { width: 17px; height: 17px; margin-right: .4rem; vertical-align: -3px; color: var(--kind-text, var(--kind)); }
   .yourss-topbar:has(.yourss-folder-nav) .yourss-brand span, .yourss-topbar:has(.yourss-folder-nav) .yourss-spacer { display: none; }
   /* Horizontal swipes on the content are ours, vertical pans and zoom stay with the browser */
   .yourss-main { touch-action: pan-y pinch-zoom; }
@@ -736,17 +749,20 @@ html[data-slide]::view-transition-new(root) { animation: yourss-slide-in .2s eas
 .yourss-account-item { display: flex; align-items: center; gap: .6rem; width: 100%; height: 36px; padding: 0 .55rem; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .yourss-account-item:hover, .yourss-account-item:focus-visible { background: var(--bg-hover); }
 .yourss-account-item:disabled { opacity: .4; cursor: default; background: transparent; }
-a.yourss-account-item { box-sizing: border-box; }
 .yourss-account-item svg { width: 18px; height: 18px; color: var(--fg-muted); }
 .yourss-account-item.is-danger, .yourss-account-item.is-danger svg { color: #ff6b6b; }
 [data-theme="light"] .yourss-account-item.is-danger, [data-theme="light"] .yourss-account-item.is-danger svg { color: #c62828; }
-.yourss-account-item kbd { margin-left: auto; }
 .yourss-account-menu hr { width: 100%; margin: .25rem 0; border: 0; border-top: 1px solid var(--line); }
 /* Folders changed since they were last shared */
-.yourss-brand-menu.is-dirty::after, [data-action="export"].is-dirty::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.yourss-brand-menu.is-dirty::after { position: absolute; top: 8px; right: 4px; width: 7px; height: 7px; }
+:is(.yourss-brand-menu, .yourss-topbar .yourss-icon-btn, [data-action="export"]).is-dirty::after { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); }
+.yourss-brand-menu.is-dirty .yourss-brand-caret { order: 1; }
+.yourss-topbar .yourss-icon-btn.is-dirty { position: relative; }
+.yourss-topbar .yourss-icon-btn.is-dirty::after { position: absolute; top: 6px; right: 4px; }
 [data-action="export"].is-dirty::after { margin-left: auto; }
 .yourss-own-folders { display: contents; }
+/* What only makes sense on the page kept by the browser, or on the page of an address */
+body[data-page-kind="portable"] .yourss-own-only,
+body:not([data-page-kind="portable"]) .yourss-portable-only { display: none !important; }
 /* The commands of a folder show with the pointer on its row; a touch screen has no hover, they stay, dimmed */
 .yourss-folder > summary .yourss-folder-add { width: 26px; height: 26px; border-radius: 7px; }
 .yourss-folder > summary .yourss-folder-add svg { width: 16px; height: 16px; }
@@ -754,7 +770,8 @@ a.yourss-account-item { box-sizing: border-box; }
 /* Gone, not transparent: the name of the folder takes their room */
 @media (hover: hover) { .yourss-folder > summary:not(:hover, :focus-within, :has([aria-expanded="true"])) .yourss-row-btn { display: none; } }
 @media (hover: none) { .yourss-folder > summary .yourss-folder-add { opacity: .55; } }
-.yourss-export-url { width: 100%; box-sizing: border-box; height: 36px; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg-muted); font: inherit; font-size: .8rem; }
+.yourss-export-url { width: 100%; height: 36px; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg-muted); font: inherit; font-size: .8rem; }
+.yourss-export-qr-btn { width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .yourss-export-qr { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; border-radius: 6px; cursor: zoom-in; }
 .yourss-export-qr.is-full { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; border-radius: 0; object-fit: contain; background: #fff; cursor: zoom-out; }
 /* The three ways out of the page, on the same footing */

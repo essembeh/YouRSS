@@ -1,16 +1,19 @@
 /**
  * The page of a visitor: what it holds, its rules and its storage (`yourss-page` in localStorage). Nothing is shown here.
  */
-import { $$, store, tell } from "yourss/core"
+import { $$, counted, session, store, tell } from "yourss/core"
 
 export const isOwnPage = "ownPage" in document.body.dataset
 
 const VERSION = 1
 const SUBSCRIPTION = /^(?:UC[\w-]{22}|PL[\w-]{32})$/
 // The page of a first visit, saved with its first change; a page always has a folder
-export const firstPage = () => ({ version: VERSION, folders: [{ name: "Homepage", channels: [] }] })
+const DEFAULT_NAME = "My page"
+const firstPage = () => ({ version: VERSION, name: DEFAULT_NAME, folders: [{ name: "Homepage", channels: [] }] })
+// Whatever its name: renaming it is not filling it
+export const isFirstPage = ({ folders }) => JSON.stringify(folders) === JSON.stringify(firstPage().folders)
 
-export const maxChannels = () => Number(document.body.dataset.pageMax)
+export const maxChannels = () => Number(document.body.dataset.folderMax)
 
 /* ---------- model ---------- */
 // The same rule as the server (routers/schema.py): a path segment, and no separator of the exported address
@@ -19,10 +22,10 @@ const FORBIDDEN = /[/\\;:,\p{Cc}\p{Cs}]/u
 
 export function nameError(name) {
   if (name === "" || [...name].length > NAME_LENGTH) {
-    return `A folder name holds 1 to ${NAME_LENGTH} characters`
+    return `A name holds 1 to ${NAME_LENGTH} characters`
   }
   if (FORBIDDEN.test(name) || name === "." || name === "..") {
-    return "A folder name cannot be . or .., nor hold / \\ ; : ,"
+    return "A name cannot be . or .., nor hold / \\ ; : ,"
   }
   return null
 }
@@ -53,8 +56,21 @@ export function parsed(raw) {
   if (folders.length === 0) {
     throw new Error("it holds no folder")
   }
-  return { version: VERSION, folders }
+  const { name = DEFAULT_NAME } = raw
+  if (typeof name !== "string" || nameError(name) !== null) {
+    throw new Error("the page has an invalid name")
+  }
+  return { version: VERSION, name, folders }
 }
+
+// What comes from elsewhere: its names cleaned as if they were typed here, and held to the limit
+export function imported(raw) {
+  const cleaned = (item) => (typeof item?.name === "string" ? { ...item, name: cleanName(item.name) } : item)
+  const page = cleaned(raw)
+  return withinLimit(parsed(Array.isArray(page?.folders) ? { ...page, folders: page.folders.map(cleaned) } : page))
+}
+
+export const decodedLink = (fragment) => decoded(decodeURIComponent(fragment))
 
 // Only what comes from elsewhere is held to the limit: lowering it must not lose the folders already here
 export function withinLimit(config) {
@@ -65,26 +81,28 @@ export function withinLimit(config) {
   return config
 }
 
+const copied = ({ name, channels }) => ({ name, channels: [...channels] })
+
 // The page with the folders of another one, in its order, without moving those already here (landing-page.md §6).
 // A page still as on a first visit becomes the other one.
 export function withFolders(page, others) {
-  if (JSON.stringify(page) === JSON.stringify(firstPage())) {
-    return { version: VERSION, folders: others }
+  if (isFirstPage(page)) {
+    return { ...page, folders: others.map(copied) }
   }
-  const folders = page.folders.map((folder) => ({ name: folder.name, channels: [...folder.channels] }))
+  const folders = page.folders.map(copied)
   const indexOf = ({ name }) => folders.findIndex((folder) => folder.name.toLowerCase() === name.toLowerCase())
   for (const [rank, other] of others.entries()) {
     const index = indexOf(other)
     if (index >= 0) {
       folders[index].channels = [...new Set([...folders[index].channels, ...other.channels])]
     } else if (rank > 0) {
-      folders.splice(indexOf(others[rank - 1]) + 1, 0, other)
+      folders.splice(indexOf(others[rank - 1]) + 1, 0, copied(other))
     } else {
       const next = others.map(indexOf).find((position) => position >= 0) ?? folders.length
-      folders.splice(next, 0, other)
+      folders.splice(next, 0, copied(other))
     }
   }
-  return { version: VERSION, folders }
+  return { ...page, folders }
 }
 
 export function readPage() {
@@ -95,37 +113,145 @@ export function readPage() {
   }
 }
 
+// A page this version cannot read is put aside before the first one takes its place
+function keepUnreadable() {
+  const text = store.get("page")
+  try {
+    parsed(JSON.parse(text))
+  } catch {
+    if (text !== null) {
+      store.set("page-unreadable", text)
+    }
+  }
+}
+
 export function savePage(config, { exported = false } = {}) {
   const text = JSON.stringify(config)
+  keepUnreadable()
   store.set("page", text)
   store.set("page-dirty", exported ? "0" : "1")
   if (store.get("page") !== text) {
     tell("Nothing was saved", "This browser refuses to store your folders (private mode or full storage).")
     return false
   }
+  navigator.storage?.persist?.().catch(() => {})
   return true
 }
 
 /* ---------- shared formats ---------- */
-// `1;music:UC…,PL…;tech:UC…`: names and ids never hold a separator, only the names need an encoding
-export const encoded = (config) =>
-  [config.version, ...config.folders.map((folder) => `${encodeURIComponent(folder.name)}:${folder.channels.join(",")}`)].join(";")
+// `My page;music:UC…,PL…;tech:UC…`: the name of the page first. Names and ids never hold a separator
+const encoded = (config) =>
+  [
+    encodeURIComponent(config.name),
+    ...config.folders.map((folder) => `${encodeURIComponent(folder.name)}:${folder.channels.join(",")}`),
+  ].join(";")
 
-export function decoded(text) {
-  const [version, ...parts] = text.split(";")
+function decoded(text) {
+  const [name, ...parts] = text.split(";")
   const folders = parts.map((part) => {
-    const [name, channels = ""] = part.split(":")
-    return { name, channels: channels.split(",").filter(Boolean) }
+    const [folder, channels = ""] = part.split(":")
+    return { name: folder, channels: channels.split(",").filter(Boolean) }
   })
-  return { version: Number(version), folders }
+  return { version: VERSION, name, folders }
 }
 
-export const markDirty = () =>
-  $$('[data-action="page-menu"], [data-action="export"]').forEach((el) => el.classList.toggle("is-dirty", store.get("page-dirty") === "1"))
+export function markDirty() {
+  const dirty = portablePage ? editedAddresses().includes(location.hash) : store.get("page-dirty") === "1"
+  const buttons = '[data-action="page-menu"], [data-action="export"], .yourss-topbar .yourss-icon-btn[data-action="menu"]'
+  $$(buttons).forEach((el) => el.classList.toggle("is-dirty", dirty))
+}
+
+/* ---------- the page of an address, `#page=…`: it lives there only (docs/specs/landing-page.md §4) ---------- */
+export const PAGE_PREFIX = "#page="
+export const atPageAddress = () => isOwnPage && location.hash.startsWith(PAGE_PREFIX)
+export const pageAddress = () => `${location.origin}/${PAGE_PREFIX}${encoded(shownPage())}`
+
+function readAddress() {
+  let page
+  try {
+    page = decodedLink(location.hash.slice(PAGE_PREFIX.length))
+  } catch {
+    return { problem: "this address is damaged" }
+  }
+  try {
+    return { config: imported(page) }
+  } catch (error) {
+    return { problem: error.message }
+  }
+}
+
+// Read once: another address is another load (initOwnPage)
+export const { config: portablePage = null, problem: linkProblem = null } = atPageAddress() ? readAddress() : {}
+export const shownPage = () => (portablePage ? structuredClone(portablePage) : readPage())
+// The addresses inside a portable page carry it too
+export const withPortablePage = (address) => (portablePage && address.startsWith("/?") && !address.includes("#") ? address + location.hash : address)
+
+// A subscription of two folders counts once
+export const sizeOf = ({ folders }) => ({ folders: folders.length, channels: new Set(folders.flatMap((folder) => folder.channels)).size })
+export const sizeText = (config) => `${counted(config.folders.length, "folder")}, ${counted(sizeOf(config).channels, "subscription")}`
+export const pageName = (config) => `YouRSS: ${config.name}`
 
 /* ---------- addresses: every change loads the page again ---------- */
 export const folderPath = (name) => `/?f=${encodeURIComponent(name)}`
 export const go = (name) => location.assign(name ? folderPath(name) : "/")
 
+// A page always has a folder
+export const resetFolders = (config) => (config.folders = firstPage().folders)
+
+// Saves the page shown and opens one of its folders. An edited address is another address: going back undoes it
+export function saveShown(config, name) {
+  if (portablePage) {
+    askToBookmark()
+    const hash = PAGE_PREFIX + encoded(config)
+    const edited = editedAddresses()
+    // Coming back by hand to the address the edits started from is no change
+    if (!edited.includes(location.hash)) {
+      session.set("edited-from", location.hash)
+    }
+    if (hash !== session.get("edited-from")) {
+      keepEdited([...edited.filter((other) => other !== hash), hash])
+    }
+    location.assign((name ? folderPath(name) : "/") + hash)
+    return true
+  }
+  const saved = savePage(config)
+  if (saved) {
+    go(name)
+  }
+  return saved
+}
+
+/* ---------- the addresses made by an edit in this tab, until they are exported ---------- */
+const MAX_EDITED = 50
+
+function editedAddresses() {
+  try {
+    return JSON.parse(session.get("edited")) ?? []
+  } catch {
+    return []
+  }
+}
+
+const keepEdited = (addresses) => session.set("edited", JSON.stringify(addresses.slice(-MAX_EDITED)))
+
+// The page shown has a copy elsewhere: no dot until its next change
+export function markExported() {
+  if (portablePage) {
+    keepEdited(editedAddresses().filter((address) => address !== location.hash))
+  } else {
+    store.set("page-dirty", "0")
+  }
+  markDirty()
+}
+
+/* ---------- the reminder to bookmark, shown once by the next page ---------- */
+export const askToBookmark = () => session.set("bookmark", "1")
+
+export function bookmarkAsked() {
+  const asked = session.get("bookmark") === "1"
+  session.set("bookmark", "0")
+  return asked
+}
+
 // The keys of this page survive the reset of the settings
-export const PAGE_KEYS = ["page", "page-dirty"]
+export const PAGE_KEYS = ["page", "page-dirty", "page-unreadable"]

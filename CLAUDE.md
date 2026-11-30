@@ -25,11 +25,11 @@ Principles, in order of importance when they conflict:
    and avatars for a week. Nothing else, and never media.
 5. **Stay light.** One small FastAPI application, server-rendered templates, htmx for the dynamic
    parts, vanilla CSS and JavaScript. No front-end framework, no build step.
-6. **One way to build a page.** A visitor builds a page on `/`, folders of channels kept in
-   `localStorage` (`docs/specs/landing-page.md`). An exported link (`/#import=…`), a QR code or a JSON
-   file copies it to another browser: they carry a page, they are not the page. `/u/<user>`
-   is a page configured by the administrator. What is shown has an address, the same way on both: the
-   path is the page (`/` or `/u/<user>`), `?f=<folder>` its folder, `&c=<id>` a channel opened inside it.
+6. **Three kinds of pages, told apart by who holds them** (`docs/specs/landing-page.md`). A *local* page (`/`) is
+   built by the visitor, folders of channels kept in `localStorage`. A *portable* page (`/#page=<name>;…`, exported
+   as a link or a QR code) is held by its address only, editing it makes another address. A *hosted* page
+   (`/u/<user>`) is configured by the administrator, read only. What is shown has an address, the same way on all:
+   the path or the fragment is the page, `?f=<folder>` its folder, `&c=<id>` a channel opened inside it.
 
 Not goals: accounts, comments, searching videos, recommendations, downloads, relaying or storing
 media.
@@ -103,8 +103,8 @@ To update `qr`:
   a visitor can tune is a browser setting, not a server one. The only inline script, in the head of
   `base.jinja-html`, applies what must act before first paint: the theme, the Frame thumbnails
   swapped before the lazy images load, and the cleaned titles.
-- Front-end state lives in two places only: the URL (what is shown, bookmarkable) and
-  `localStorage` (what belongs to the visitor). Everything else is read from the DOM when needed,
+- Front-end state lives in the URL (what is shown, bookmarkable) and in `localStorage` (what belongs to the
+  visitor); `sessionStorage` only holds what lasts as long as the tab (the edited addresses, the bookmark notice). Everything else is read from the DOM when needed,
   never mirrored in a script variable that has to be kept in sync. A copy made for a reason (the
   feed kept for the counters) carries what it was taken from and is rebuilt from the page.
 - Design notes live in `docs/specs/`, which is ignored by git in this repository.

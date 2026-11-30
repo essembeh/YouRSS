@@ -10,30 +10,6 @@ GET {{base_url}}/api/version
 
 
 #########################################
-## Youtube proxy
-#########################################
-
-###
-GET {{base_url}}/proxy/rss/UCVooVnzQxPSTXTMzSi1s6uw
-
-###
-GET {{base_url}}/proxy/avatar/UCVooVnzQxPSTXTMzSi1s6uw
-
-###
-GET {{base_url}}/proxy/home/UCVooVnzQxPSTXTMzSi1s6uw
-
-###
-GET {{base_url}}/proxy/rss/@jonnygiger
-
-###
-GET {{base_url}}/proxy/avatar/@jonnygiger
-
-###
-GET {{base_url}}/proxy/home/@jonnygiger
-
-
-
-#########################################
 ## Frontend
 #########################################
 
