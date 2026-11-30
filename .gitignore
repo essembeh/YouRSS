@@ -18,3 +18,6 @@ __pycache__
 
 # The users file of the private instance, generated from its GitOps values
 /samples/users-seb.yaml
+
+# direnv / nix-direnv cache
+.direnv/
