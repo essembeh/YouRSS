@@ -123,8 +123,7 @@
       </div>
       {% if folders is defined %}
       <button type="button" class="yourss-icon-btn yourss-listen-btn" data-action="listen" title="Listen: play the page as music (l)" aria-label="Listen"><svg><use href="#i-headphones" /></svg></button>
-      {% endif %}
-      {% if folders is defined %}{% include "partials/page-avatar.jinja-html" %}{% else %}
+      {% else %}
       <button type="button" class="yourss-icon-btn yourss-settings-btn" data-action="settings" aria-label="Settings"><svg><use href="#i-settings" /></svg></button>
       {% endif %}
     </header>

@@ -150,7 +150,7 @@ async function removeFolder() {
   }
 }
 
-/* ---------- menus: the avatar's and the folders', placed under the button that opened them ---------- */
+/* ---------- menus: the page's and the folders', placed under the button that opened them ---------- */
 const menuFolder = () => $("#yourss-folder-menu").dataset.folder
 const MENU_BUTTONS = '[data-action="page-menu"], [data-action="folder-menu"]'
 

@@ -40,9 +40,9 @@ async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None
         themes = start.select('[data-action="set-theme"]')
         assert [str(el["data-value"]) for el in themes] == ["neon", "dark", "light"]
         assert soup.select_one("#yourss-add") is not None
-        # An avatar in the sidebar and in the top bar, in place of the settings; their menu is a child of body
+        # The menu of the page is in the sidebar only, the settings in it; it is a child of body
         assert len(soup.select('.yourss-sidebar-head [data-action="page-menu"]')) == 1
-        assert len(soup.select('.yourss-topbar [data-action="page-menu"]')) == 1
+        assert soup.select('.yourss-topbar [data-action="page-menu"]') == []
         assert soup.select(".yourss-settings-btn") == []
         menus = {str(menu["id"]): menu for menu in soup.select("body > .yourss-account-menu")}
         assert [[str(item["data-action"]) for item in menu.select("[role=menuitem]")] for menu in menus.values()] == [
@@ -132,7 +132,7 @@ async def test_own_folder_free_name(client: AsyncClient) -> None:
     assert link is not None and link["href"] == f"/?f={address}&c={CHANNEL}"
     # The same menu on both kinds of pages, the settings in it
     other = BeautifulSoup((await client.get("/u/alice")).text, features="html.parser")
-    assert other.select(".yourss-account-btn") and other.select(".yourss-settings-btn") == []
+    assert other.select('[data-action="page-menu"]') and other.select(".yourss-settings-btn") == []
 
 
 async def test_own_empty_folder_asks_nothing(client: AsyncClient) -> None:

@@ -41,7 +41,7 @@ No account: your page is kept by your browser.
 - sort your channels and playlists into folders: create, rename, move and delete them from the sidebar
 - a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address. Several at once, separated by commas or spaces
 
-A click on *YouRSS*, at the top of the sidebar (the avatar on a phone), opens the menu of your page: export, import, settings and shortcuts.
+A click on *YouRSS*, at the top of the sidebar, opens the menu of your page: export, import, settings and shortcuts.
 
 ### 💾 Save it, take it elsewhere
 

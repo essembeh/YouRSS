@@ -1,4 +1,0 @@
-{# The avatar in the top bar of a phone, it opens the same menu as the name in the sidebar (partials/page-menu) #}
-<button type="button" class="yourss-account-btn" data-action="page-menu" aria-haspopup="menu" aria-expanded="false" title="Menu of this page" aria-label="Menu of this page">
-  <span class="yourss-account-initial" aria-hidden="true"><svg><use href="#i-user" /></svg></span>
-</button>

@@ -1,4 +1,4 @@
-{# The menu of a page, the one of a visitor or of a user, opened by its name in the sidebar and by the avatar of phones.
+{# The menu of a page, the one of a visitor or of a user, opened by its name in the sidebar.
    A child of body: the drawer of the phones has a transform, which would move a fixed menu placed inside it #}
 <div id="yourss-page-menu" class="yourss-account-menu" role="menu" hidden>
   <div class="yourss-account-head">
