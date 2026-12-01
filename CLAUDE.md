@@ -109,3 +109,6 @@ To update `qr`:
   feed kept for the counters) carries what it was taken from and is rebuilt from the page.
 - Design notes live in `docs/specs/`, which is ignored by git in this repository.
 - Commits use a gitmoji and go to `main`. Commit or push only when asked.
+- While developing, quick checks only: the full tests, the browser scenarios and the screenshots wait until the development
+  is done. When asked to commit, first run them, then check that the screenshots (`images/`) and the documentation (README,
+  chart README, `CLAUDE.md`, specs) match what the application now does, and update what does not.

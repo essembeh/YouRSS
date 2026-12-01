@@ -1,8 +1,9 @@
 {% from "partials/macros.jinja-html" import dialog_head %}
-{# Creates a folder of the page of the visitor, or renames the one it was opened for #}
+{# Names a folder or a page, new or renamed #}
 <dialog id="yourss-folder-dialog" class="yourss-settings">
   <div class="yourss-settings-box">
     {{ dialog_head("New folder") }}
+    <p class="yourss-portable-note" data-kind="portable" hidden><svg><use href="#i-link" /></svg><span>A portable page <strong>only lives in its address</strong>: this browser does not save it. Bookmark it to find it again, or add it to your local page.</span></p>
     <form class="yourss-add-form yourss-folder-form" autocomplete="off">
       <label class="yourss-search yourss-add-field">
         <svg><use href="#i-folder" /></svg>

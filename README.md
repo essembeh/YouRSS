@@ -16,8 +16,8 @@
 | ![Channel view](./images/yourss_channel.png) | ![Menu](./images/yourss_menu.png) |
 | **Export: an address, a QR code or a file** | **The folders of a hosted page, added to yours** |
 | ![Export](./images/yourss_export.png) | ![Add to my page](./images/yourss_user.png) |
-| **A portable page and its menu** | |
-| ![Portable page](./images/yourss_portable.png) | |
+| **A portable page and its menu** | **A new portable page** |
+| ![Portable page](./images/yourss_portable.png) | ![New portable page](./images/yourss_new_portable.png) |
 
 <p align="center">
   <img src="./images/yourss_mobile_menu.png" alt="YouRSS on mobile: the folders and their channels" width="30%">
@@ -53,7 +53,7 @@ No account: your page is kept by your browser.
 - sort your channels and playlists into folders: create, rename, move and delete them from the sidebar
 - a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address. Several at once, separated by commas or spaces
 
-A click on its name, at the top of the sidebar, opens the menu of your page: rename, export, import and settings.
+A click on its name, at the top of the sidebar, opens the menu of the page: rename, export and import it, start a new portable page, and the settings.
 
 ### 💾 Save it, take it elsewhere
 
@@ -68,6 +68,7 @@ Your page only lives in your browser: *Export* is its backup, and the way to ano
 - *Import a file* takes the JSON file or the image of the QR code, and replaces your folders after asking. Your settings and the videos you watched stay
 - *Rename*, in the menu, names the page: its bookmark takes this name
 - opening an *Address* shows a *portable* page, without changing your local one: bookmark as many as you want. Its menu adds it to your local page, or replaces it
+- *New portable page*, in the menu of any page, starts an empty one. Nothing of it is saved by your browser: bookmark it, or use *Add to my page*
 - editing a portable page makes another address, going back undoes it: export it again to keep the change
 - each of them is a copy of your page at that moment: export it again after a change, a dot on the menu reminds you
 - the image of a QR code is read by your browser, and your folders are never sent with the address

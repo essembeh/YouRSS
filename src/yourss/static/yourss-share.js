@@ -17,7 +17,6 @@ import {
   readPage,
   savePage,
   shownPage,
-  sizeOf,
   sizeText,
   withFolders,
   withinLimit,
@@ -276,6 +275,9 @@ async function addUser(el) {
   await addFolders(parsed(answer).folders, source, missing)
 }
 
+// Each folder counts: a channel already in another one is added too
+const placed = ({ folders }) => folders.reduce((total, folder) => total + folder.channels.length, 0)
+
 async function addFolders(folders, { of = "", after = "" } = {}, missing = "") {
   const page = readPage()
   const merged = withFolders(page, folders)
@@ -291,9 +293,8 @@ async function addFolders(folders, { of = "", after = "" } = {}, missing = "") {
     refuse(`Your page already holds these subscriptions.${missing}`)
     return
   }
-  const [before, total] = [sizeOf(page), sizeOf(merged)]
   const first = isFirstPage(page)
-  const added = `${counted(total.folders - (first ? 0 : before.folders), "new folder")} and ${counted(total.channels - before.channels, "subscription")}`
+  const added = `${counted(merged.folders.length - (first ? 0 : page.folders.length), "new folder")} and ${counted(placed(merged) - placed(page), "subscription")}`
   const question = `Add ${added}${of} to your page? Nothing of yours is removed${after}.${missing}`
   // Read again: another tab may have changed it meanwhile
   if ((await ask("Add to my page", question, "Add")) && savePage(withFolders(readPage(), folders))) {

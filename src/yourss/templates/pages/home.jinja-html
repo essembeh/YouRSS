@@ -10,6 +10,7 @@
 <div id="yourss-bookmark-notice" class="yourss-notice" role="status" hidden>
   <svg><use href="#i-bookmark" /></svg>
   <span><strong>Bookmark this address</strong>, or add it to your home screen: this page only lives in it. <a href="/"><u>Go to my page</u></a></span>
+  <button type="button" class="yourss-btn" data-action="add-portable"><svg><use href="#i-folder-plus" /></svg><span>Add to my page</span></button>
   <button type="button" class="yourss-icon-btn is-small" data-action="dismiss" aria-label="Dismiss"><svg><use href="#i-close" /></svg></button>
 </div>
 <div id="yourss-fetch-status"></div>
@@ -25,11 +26,22 @@
         <li><svg><use href="#i-check" /></svg>No account</li>
         <li><svg><use href="#i-check" /></svg>No ads</li>
         <li><svg><use href="#i-check" /></svg>No recommendations</li>
-        <li><svg><use href="#i-check" /></svg>Stored in your browser only</li>
+        <li class="yourss-own-only"><svg><use href="#i-check" /></svg>Stored in your browser only</li>
+        <li class="yourss-portable-only"><svg><use href="#i-check" /></svg>Stored in its address only</li>
       </ul>
       <p class="yourss-home-source">YouRSS is free software, available on <a href="https://github.com/essembeh/YouRSS" target="_blank" rel="noopener"><svg><use href="#i-github" /></svg>GitHub</a>: anyone can install their own instance.</p>
     </details>
   </header>
+
+  {# What a page of an address is, before anything is put in it #}
+  <aside class="yourss-portable-intro yourss-portable-only" aria-label="About portable pages">
+    <strong>This page only lives in its address</strong>
+    <ul>
+      <li><svg><use href="#i-edit" /></svg><span>Each change makes a <strong>new address</strong>. Once the tab is closed, only an address you kept brings the page back.</span></li>
+      <li><svg><use href="#i-bookmark" /></svg><span><strong>Bookmark it</strong> when it is ready, or drag the <em>Address</em> of <em>Export</em> to your bookmarks bar. Do it again after a change.</span></li>
+      <li><svg><use href="#i-folder-plus" /></svg><span>Or copy it to your local page, which this browser keeps: <strong>Add to my page</strong>, in the menu at the top left.</span></li>
+    </ul>
+  </aside>
 
   <div class="yourss-starts">
     <div class="yourss-start is-blank">
@@ -60,8 +72,15 @@
 
   <ul class="yourss-home-how">
     <li><svg><use href="#i-folder" /></svg><span><strong>Folders</strong>Sort your channels and playlists into folders: create, rename and move them in the sidebar.</span></li>
-    <li><svg><use href="#i-share" /></svg><span><strong>Export</strong>Your page stays in this browser. An address, a QR code or a JSON file sets it up on another one, or restores it.</span></li>
+    <li><svg><use href="#i-share" /></svg><span><strong>Export</strong><span class="yourss-own-only">Your page stays in this browser.</span><span class="yourss-portable-only">This page only lives in its address: bookmark it.</span> An address, a QR code or a JSON file sets it up on another one, or restores it.</span></li>
     <li><svg><use href="#i-rss" /></svg><span><strong>Plain RSS</strong>Feeds are read from Youtube. Videos and images load from Youtube, never through this server.</span></li>
+  </ul>
+
+  <h2 class="yourss-home-label">Three kinds of pages</h2>
+  <ul class="yourss-home-how yourss-home-kinds">
+    <li data-kind="local"><svg><use href="#i-home" /></svg><span><strong>Local page</strong>Yours, saved in this browser. There is one, at the address of the site.</span></li>
+    <li data-kind="portable"><svg><use href="#i-link" /></svg><span><strong>Portable page</strong>Held by its address only: bookmark as many as you want, or share them.</span></li>
+    <li data-kind="hosted"><svg><use href="#i-server" /></svg><span><strong>Hosted page</strong>Provided by this instance at <code>/u/&lt;name&gt;</code>, read only.</span></li>
   </ul>
 
   <h2 class="yourss-home-label">Pick a theme</h2>

@@ -143,10 +143,11 @@
   {% if own_page %}
   {% include "partials/add.jinja-html" %}
   {% include "partials/export.jinja-html" %}
-  {% include "partials/folder-dialog.jinja-html" %}
   {% include "partials/folder-menu.jinja-html" %}
   <template id="yourss-folder-template">{% with folder_name="", address="", current=false %}{% include "partials/folder-row.jinja-html" %}{% endwith %}</template>
   {% endif %}
+  {# Names a folder, and a page: a new portable one can be made from a hosted page #}
+  {% if own_page or local_pages %}{% include "partials/folder-dialog.jinja-html" %}{% endif %}
   <template id="yourss-empty-template">{% include "partials/empty.jinja-html" %}</template>
   <template id="yourss-failed-template">{% include "partials/failed.jinja-html" %}</template>
   <template id="yourss-player-template">{% include "partials/player.jinja-html" %}</template>

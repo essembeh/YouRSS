@@ -166,6 +166,8 @@ export const PAGE_PREFIX = "#page="
 export const atPageAddress = () => isOwnPage && location.hash.startsWith(PAGE_PREFIX)
 export const pageAddress = () => `${location.origin}/${PAGE_PREFIX}${encoded(shownPage())}`
 
+export const newPageAddress = (name) => `/${PAGE_PREFIX}${encoded({ ...firstPage(), name })}`
+
 function readAddress() {
   let page
   try {
@@ -187,8 +189,7 @@ export const shownPage = () => (portablePage ? structuredClone(portablePage) : r
 export const withPortablePage = (address) => (portablePage && address.startsWith("/?") && !address.includes("#") ? address + location.hash : address)
 
 // A subscription of two folders counts once
-export const sizeOf = ({ folders }) => ({ folders: folders.length, channels: new Set(folders.flatMap((folder) => folder.channels)).size })
-export const sizeText = (config) => `${counted(config.folders.length, "folder")}, ${counted(sizeOf(config).channels, "subscription")}`
+export const sizeText = (config) => `${counted(config.folders.length, "folder")}, ${counted(new Set(config.folders.flatMap((folder) => folder.channels)).size, "subscription")}`
 export const pageName = (config) => `YouRSS: ${config.name}`
 
 /* ---------- addresses: every change loads the page again ---------- */

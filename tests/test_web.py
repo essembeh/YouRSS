@@ -49,7 +49,7 @@ async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None
         assert [
             [str(item["data-action"]) for item in menu.select("button[data-action]")] for menu in menus.values()
         ] == [
-            ["rename-page", "export", "import", "add-portable", "replace-by-portable", "settings"],
+            ["rename-page", "export", "import", "add-portable", "replace-by-portable", "new-portable", "settings"],
             ["rename-folder", "move-folder", "move-folder", "remove-folder"],
         ]
         assert soup.select_one("dialog#yourss-folder-dialog form.yourss-folder-form input[name=name]") is not None
@@ -178,8 +178,8 @@ async def test_both_pages_have_the_same_frame(client: AsyncClient) -> None:
     assert frame(home) == frame(user) and "button.yourss-brand-menu" in frame(user)
     menus = [BeautifulSoup(html, "html.parser").select("#yourss-page-menu [data-action]") for html in (home, user)]
     assert [[str(item["data-action"]) for item in menu] for menu in menus] == [
-        ["rename-page", "export", "import", "add-portable", "replace-by-portable", "settings"],
-        ["add-user", "settings"],
+        ["rename-page", "export", "import", "add-portable", "replace-by-portable", "new-portable", "settings"],
+        ["add-user", "new-portable", "settings"],
     ]
 
 

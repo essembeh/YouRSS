@@ -14,6 +14,7 @@ import {
   markDirty,
   maxChannels,
   nameError,
+  newPageAddress,
   pageName,
   resetFolders,
   saveShown,
@@ -114,12 +115,13 @@ const openFolder = () => $("details.yourss-folder[open]")?.dataset.folder ?? nul
 // The name dialog saves with the function it was opened with: why the name is refused, or null
 let saveName = null
 
-function openNameDialog({ title, label, value = "", ok, save }) {
+function openNameDialog({ title, label, value = "", ok, save, portable = false }) {
   const dialog = $("#yourss-folder-dialog")
   const { name } = $("form", dialog).elements
   saveName = save
   $(".yourss-add-error", dialog).hidden = true
   $("strong", dialog).textContent = title
+  $(".yourss-portable-note", dialog).hidden = !portable
   $(".yourss-add-submit", dialog).textContent = ok
   name.value = value
   name.placeholder = label
@@ -134,6 +136,25 @@ const newFolder = () => openNameDialog({ title: "New folder", label: "Folder nam
 function renameFolder() {
   const value = menuFolder()
   openNameDialog({ title: `Rename ${value}`, label: "Folder name", value, ok: "Rename", save: (name) => saveFolderName(value, name) })
+}
+
+// From any page: the new one is empty and only lives in its address
+function newPortablePage() {
+  openNameDialog({
+    title: "New portable page",
+    label: "Page name",
+    value: "My portable page",
+    portable: true,
+    ok: "Create",
+    save: (name) => {
+      const problem = nameError(name)
+      if (problem === null) {
+        $("#yourss-folder-dialog").close()
+        location.assign(newPageAddress(name))
+      }
+      return problem
+    },
+  })
 }
 
 const renamePage = () => openNameDialog({ title: "Name of the page", label: "Page name", value: shownPage().name, ok: "Rename", save: savePageName })
@@ -315,6 +336,7 @@ async function removeChannel(el) {
 export const editorActions = {
   "new-folder": newFolder,
   "rename-page": renamePage,
+  "new-portable": newPortablePage,
   "rename-folder": renameFolder,
   "move-folder": moveFolder,
   "remove-folder": removeFolder,
