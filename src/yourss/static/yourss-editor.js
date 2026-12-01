@@ -4,6 +4,7 @@
  */
 import { $, $$, ask, counted, on, sentence, tell } from "yourss/core"
 import {
+  askForTour,
   atPageAddress,
   bookmarkAsked,
   cleanName,
@@ -15,6 +16,7 @@ import {
   maxChannels,
   nameError,
   newPageAddress,
+  newPortable,
   pageName,
   resetFolders,
   saveShown,
@@ -115,13 +117,12 @@ const openFolder = () => $("details.yourss-folder[open]")?.dataset.folder ?? nul
 // The name dialog saves with the function it was opened with: why the name is refused, or null
 let saveName = null
 
-function openNameDialog({ title, label, value = "", ok, save, icon = "i-folder", portable = false }) {
+function openNameDialog({ title, label, value = "", ok, save, icon = "i-folder" }) {
   const dialog = $("#yourss-folder-dialog")
   const { name } = $("form", dialog).elements
   saveName = save
   $(".yourss-add-error", dialog).hidden = true
   $("strong", dialog).textContent = title
-  $(".yourss-portable-note", dialog).hidden = !portable
   $(".yourss-add-field use", dialog).setAttribute("href", `#${icon}`)
   $(".yourss-add-submit", dialog).textContent = ok
   name.value = value
@@ -141,23 +142,32 @@ function renameFolder() {
 
 // From any page: the new one is empty and only lives in its address
 function newPortablePage() {
-  openNameDialog({
-    title: "New portable page",
-    label: "Page name",
-    value: "My portable page",
-    icon: "i-link",
-    portable: true,
-    ok: "Create",
-    save: (name) => {
-      const problem = nameError(name)
-      if (problem === null) {
-        $("#yourss-folder-dialog").close()
-        location.assign(newPageAddress(name))
-      }
-      return problem
-    },
-  })
+  const dialog = $("#yourss-portable-dialog")
+  const { name } = $("form", dialog).elements
+  name.value = "My portable page"
+  $(".yourss-add-error", dialog).hidden = true
+  document.body.classList.remove("menu-open")
+  dialog.showModal()
+  name.select()
 }
+
+on("submit", (event) => {
+  const form = event.target
+  if (!form.matches(".yourss-portable-form")) {
+    return
+  }
+  event.preventDefault()
+  const name = cleanName(form.elements.name.value)
+  const problem = nameError(name)
+  const error = $(".yourss-add-error", form)
+  error.textContent = problem ?? ""
+  error.hidden = problem === null
+  if (problem === null) {
+    form.closest("dialog").close()
+    newPortable()
+    location.assign(newPageAddress(name))
+  }
+})
 
 function renamePage() {
   const icon = portablePage ? "i-link" : "i-home"
@@ -254,14 +264,14 @@ const MENU_BUTTONS = '[data-action="page-menu"], [data-action="folder-menu"]'
 
 const expandedButton = () => $(`:is(${MENU_BUTTONS})[aria-expanded="true"]`)
 
-function closeMenus() {
+export function closeMenus() {
   const expanded = expandedButton()
   $$(".yourss-account-menu").forEach((menu) => (menu.hidden = true))
   expanded?.setAttribute("aria-expanded", "false")
   return expanded
 }
 
-function toggleMenu(btn, menu) {
+export function toggleMenu(btn, menu) {
   if (closeMenus() === btn) {
     return
   }
@@ -318,8 +328,11 @@ export function setChannels(name, channels) {
   const config = shownPage()
   const folder = config.folders.find((item) => item.name === name)
   if (folder) {
+    const first = config.folders.every((item) => item.channels.length === 0)
     folder.channels = channels
-    saveShown(config, name)
+    if (saveShown(config, name) && first && channels.length > 0) {
+      askForTour()
+    }
   } else {
     goneFolder(name)
   }

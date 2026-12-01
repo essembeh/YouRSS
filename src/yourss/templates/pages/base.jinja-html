@@ -79,7 +79,7 @@
   {# The thumbnails and the avatars come from these hosts: connect while the page is read #}
   <link rel="preconnect" href="https://i.ytimg.com" />
   <link rel="preconnect" href="https://yt3.googleusercontent.com" />
-  {% set modules = ["core", "watched", "player", "listen", "page", "share", "editor", "add", "folders", "swipe"] %}
+  {% set modules = ["core", "watched", "player", "listen", "page", "share", "editor", "add", "tour", "folders", "swipe"] %}
   {# The import map must precede any module, preloaded ones included #}
   <script type="importmap">
     {"imports": { {%- for module in modules %}"yourss/{{ module }}": "{{ static_url('yourss-' ~ module ~ '.js') }}", {% endfor -%} "yourss/qr": "/static/qr-0.7.2/index.js", "yourss/qr-decode": "/static/qr-0.7.2/decode.js"}}
@@ -144,10 +144,12 @@
   {% include "partials/add.jinja-html" %}
   {% include "partials/export.jinja-html" %}
   {% include "partials/folder-menu.jinja-html" %}
+  {% include "partials/folder-dialog.jinja-html" %}
+  {% include "partials/tour.jinja-html" %}
   <template id="yourss-folder-template">{% with folder_name="", address="", current=false %}{% include "partials/folder-row.jinja-html" %}{% endwith %}</template>
   {% endif %}
-  {# Names a folder, and a page: a new portable one can be made from a hosted page #}
-  {% if own_page or hosted_only is false %}{% include "partials/folder-dialog.jinja-html" %}{% endif %}
+  {# A hosted page can make a portable one too #}
+  {% if own_page or hosted_only is false %}{% include "partials/portable-dialog.jinja-html" %}{% endif %}
   <template id="yourss-empty-template">{% include "partials/empty.jinja-html" %}</template>
   <template id="yourss-failed-template">{% include "partials/failed.jinja-html" %}</template>
   <template id="yourss-player-template">{% include "partials/player.jinja-html" %}</template>

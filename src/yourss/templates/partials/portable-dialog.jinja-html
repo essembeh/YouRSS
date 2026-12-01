@@ -1,0 +1,24 @@
+{# A new portable page, from any page: its name, and what to know before (yourss-editor.js) #}
+<dialog id="yourss-portable-dialog" class="yourss-settings yourss-portable" data-kind="portable" aria-labelledby="yourss-portable-title">
+  <form class="yourss-settings-box yourss-portable-form" autocomplete="off">
+    <header>
+      <span class="yourss-kind"><svg><use href="#i-link" /></svg></span>
+      <div><strong id="yourss-portable-title">New portable page</strong><small>An empty page, held by its address only</small></div>
+      <button type="button" class="yourss-icon-btn" data-action="close-dialog" aria-label="Close"><svg><use href="#i-close" /></svg></button>
+    </header>
+    <label>
+      <span>Name</span>
+      <input name="name" type="text" required spellcheck="false" />
+      <small class="yourss-add-error" role="alert" hidden></small>
+    </label>
+    <ul>
+      <li><svg><use href="#i-edit" /></svg><span>Each change makes a <b>new address</b></span></li>
+      <li><svg><use href="#i-bookmark" /></svg><span><b>Bookmark it</b> to find it again: this browser does not save it</span></li>
+      <li><svg><use href="#i-home" /></svg><span>You can add it to your <b>local page</b> at any time</span></li>
+    </ul>
+    <footer>
+      <button type="button" class="yourss-btn" data-action="close-dialog">Cancel</button>
+      <button type="submit" class="yourss-btn yourss-portable-ok">Create the page</button>
+    </footer>
+  </form>
+</dialog>

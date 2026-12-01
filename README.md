@@ -49,11 +49,12 @@ The icon and the color at the top of the sidebar tell them apart. The settings a
 
 No account: your page is kept by your browser.
 
-- the home page is your *local* page: it starts with a *Homepage* folder, add your first channel there or start from the demo
+- the home page is your *local* page: it starts with a *Homepage* folder, add your first channel there, start from the demo or import a page
+- a short tour then points at what the page is edited with; *Show me around*, in the menu of the page, plays it again
 - sort your channels and playlists into folders: create, rename, move and delete them from the sidebar
 - a channel is added by its handle (`@name`), its *channel_id*, its address or the address of one of its videos; a playlist by its id or its address. Several at once, separated by commas or spaces
 
-A click on its name, at the top of the sidebar, opens the menu of the page: rename, export and import it, start a new portable page, and the settings.
+A click on its name, at the top of the sidebar, opens the menu of the page: rename, export and import it, start a new portable page, the settings and the tour.
 
 ### 💾 Save it, take it elsewhere
 

@@ -35,7 +35,7 @@ async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None
         assert soup.select_one("input#yourss-import-file[type=file]") is not None
         # The start is in the content, a folder is loaded over it: an add form, the demo, the themes
         (start,) = soup.select("#yourss-content > section#yourss-start-page[hidden]")
-        assert start.select("form.yourss-add-form") and start.select("[data-action=new-folder]")
+        assert start.select("form.yourss-add-form") and start.select("[data-action=import]")
         (demo,) = start.select("[data-action=use-demo]")
         assert len(str(demo["data-ids"]).split(",")) == 4
         themes = start.select('[data-action="set-theme"]')
@@ -49,7 +49,16 @@ async def test_home_shell(client: AsyncClient, monkeypatch: MonkeyPatch) -> None
         assert [
             [str(item["data-action"]) for item in menu.select("button[data-action]")] for menu in menus.values()
         ] == [
-            ["rename-page", "export", "import", "add-portable", "replace-by-portable", "new-portable", "settings"],
+            [
+                "rename-page",
+                "export",
+                "import",
+                "add-portable",
+                "replace-by-portable",
+                "new-portable",
+                "settings",
+                "tour",
+            ],
             ["rename-folder", "move-folder", "move-folder", "remove-folder"],
         ]
         assert soup.select_one("dialog#yourss-folder-dialog form.yourss-folder-form input[name=name]") is not None
@@ -178,7 +187,7 @@ async def test_both_pages_have_the_same_frame(client: AsyncClient) -> None:
     assert frame(home) == frame(user) and "button.yourss-brand-menu" in frame(user)
     menus = [BeautifulSoup(html, "html.parser").select("#yourss-page-menu [data-action]") for html in (home, user)]
     assert [[str(item["data-action"]) for item in menu] for menu in menus] == [
-        ["rename-page", "export", "import", "add-portable", "replace-by-portable", "new-portable", "settings"],
+        ["rename-page", "export", "import", "add-portable", "replace-by-portable", "new-portable", "settings", "tour"],
         ["add-user", "new-portable", "settings"],
     ]
 

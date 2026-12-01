@@ -257,5 +257,24 @@ export function bookmarkAsked() {
   return asked
 }
 
-// The keys of this page survive the reset of the settings
-export const PAGE_KEYS = ["page", "page-dirty", "page-unreadable"]
+/* ---------- the tour, shown once by the next page: the first channels of a browser, or of a new portable page ---------- */
+export const newPortable = () => session.set("new-portable", "1")
+
+export function askForTour() {
+  const wanted = portablePage ? session.get("new-portable") === "1" : store.get("tour") !== "1"
+  if (wanted) {
+    session.set("tour", "1")
+  }
+  if (portablePage) {
+    session.set("new-portable", "0")
+  }
+}
+
+export function tourAsked() {
+  const asked = session.get("tour") === "1"
+  session.set("tour", "0")
+  return asked
+}
+
+// What survives the reset of the settings
+export const PAGE_KEYS = ["page", "page-dirty", "page-unreadable", "tour"]

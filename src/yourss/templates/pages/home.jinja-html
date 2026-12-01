@@ -33,16 +33,6 @@
     </details>
   </header>
 
-  {# What a page of an address is, before anything is put in it #}
-  <aside class="yourss-portable-intro yourss-portable-only" aria-label="About portable pages">
-    <strong>This page only lives in its address</strong>
-    <ul>
-      <li><svg><use href="#i-edit" /></svg><span>Each change makes a <strong>new address</strong>. Once the tab is closed, only an address you kept brings the page back.</span></li>
-      <li><svg><use href="#i-bookmark" /></svg><span><strong>Bookmark it</strong> when it is ready, or drag the <em>Address</em> of <em>Export</em> to your bookmarks bar. Do it again after a change.</span></li>
-      <li><svg><use href="#i-folder-plus" /></svg><span>Or copy it to your local page, which this browser keeps: <strong>Add to my page</strong>, in the menu at the top left.</span></li>
-    </ul>
-  </aside>
-
   <div class="yourss-starts">
     <div class="yourss-start is-blank">
       <span class="yourss-start-head">
@@ -51,12 +41,9 @@
       </span>
       <span class="yourss-start-text">Type a handle (<code>@name</code>) or a <code>channel_id</code>, or paste the address of a channel or of one of its videos. A playlist works too.</span>
       {% include "partials/add-form.jinja-html" %}
-      <div class="yourss-start-actions">
-        <button type="button" class="yourss-btn" data-action="new-folder"><svg><use href="#i-folder-plus" /></svg><span>New folder</span></button>
-        <button type="button" class="yourss-btn yourss-own-only" data-action="import"><svg><use href="#i-folder-open" /></svg><span>Import a file</span></button>
-      </div>
     </div>
 
+    <div class="yourss-start-others">
     <button type="button" class="yourss-start yourss-start-demo" data-action="use-demo" data-ids="{{ demo.keys()|join(',') }}">
       <span class="yourss-start-head">
         <span class="yourss-start-icon"><svg><use href="#i-play" /></svg></span>
@@ -68,22 +55,39 @@
       <span class="yourss-start-text">See a real page right away, then add your channels and remove ours.</span>
       <span class="yourss-start-go">Use the demo <svg><use href="#i-chevron" /></svg></span>
     </button>
+    {# A portable page is opened by its address: a file only fills the local one #}
+    <button type="button" class="yourss-start yourss-own-only" data-action="import">
+      <span class="yourss-start-head">
+        <span class="yourss-start-icon"><svg><use href="#i-folder-open" /></svg></span>
+        <strong>Import a page<small>exported before, or from another browser</small></strong>
+      </span>
+      <span class="yourss-start-go">Choose a JSON file or a QR code <svg><use href="#i-chevron" /></svg></span>
+    </button>
+    </div>
   </div>
 
-  <ul class="yourss-home-how">
-    <li><svg><use href="#i-folder" /></svg><span><strong>Folders</strong>Sort your channels and playlists into folders: create, rename and move them in the sidebar.</span></li>
-    <li><svg><use href="#i-share" /></svg><span><strong>Export</strong><span class="yourss-own-only">Your page stays in this browser.</span><span class="yourss-portable-only">This page only lives in its address: bookmark it.</span> An address, a QR code or a JSON file sets it up on another one, or restores it.</span></li>
-    <li><svg><use href="#i-rss" /></svg><span><strong>Plain RSS</strong>Feeds are read from Youtube. Videos and images load from Youtube, never through this server.</span></li>
-  </ul>
-
   <h2 class="yourss-home-label">Three kinds of pages</h2>
-  <ul class="yourss-home-how yourss-home-kinds">
-    <li data-kind="local"><svg><use href="#i-home" /></svg><span><strong>Local page</strong>Yours, saved in this browser. There is one, at the address of the site.</span></li>
-    <li data-kind="portable"><svg><use href="#i-link" /></svg><span><strong>Portable page</strong>Held by its address only: bookmark as many as you want, or share them.</span></li>
-    <li data-kind="hosted"><svg><use href="#i-server" /></svg><span><strong>Hosted page</strong>Provided by this instance at <code>/u/&lt;name&gt;</code>, read only.</span></li>
+  {# The kind of this page is marked by the CSS: the server does not know a portable page #}
+  <ul class="yourss-home-kinds">
+    <li data-kind="local">
+      <strong><svg><use href="#i-home" /></svg>Local page</strong>
+      <span>Saved in this browser. There is only one, at the address of the site.</span>
+      <a class="yourss-portable-only" href="/">Go to my page <svg><use href="#i-chevron" /></svg></a>
+    </li>
+    <li data-kind="portable">
+      <strong><svg><use href="#i-link" /></svg>Portable page</strong>
+      <span class="yourss-own-only">Held by its address only. Make as many as you want, bookmark or share them.</span>
+      <span class="yourss-portable-only">Held by its address only. Each change makes a <b>new address</b>: bookmark it when it is ready, and again after a change.</span>
+      <button type="button" class="yourss-own-only" data-action="new-portable">New portable page <svg><use href="#i-chevron" /></svg></button>
+    </li>
+    <li data-kind="hosted">
+      <strong><svg><use href="#i-server" /></svg>Hosted page</strong>
+      <span>Provided by this instance at <code>/u/&lt;name&gt;</code>, read only.</span>
+    </li>
   </ul>
 
-  <h2 class="yourss-home-label">Pick a theme</h2>
+  <section class="yourss-home-look" aria-label="Appearance">
+  <div><strong>Appearance</strong><small>For every page opened in this browser. Also in the settings.</small></div>
   <div class="yourss-home-themes" role="group" aria-label="Theme">
     {% for value, icon, label in [("neon", "i-bolt", "Neon"), ("dark", "i-moon", "Dark"), ("light", "i-sun", "Light")] %}
     <button type="button" class="yourss-theme-swatch" data-action="set-theme" data-value="{{ value }}" title="{{ label }} theme">
@@ -93,6 +97,7 @@
     </button>
     {% endfor %}
   </div>
+  </section>
 </section>
 </div>
 {% endblock %}

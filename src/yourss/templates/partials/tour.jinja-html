@@ -1,0 +1,28 @@
+{# The tour of a page (yourss-tour.js): each step points at the first visible element of its data-target #}
+<dialog id="yourss-tour" class="yourss-tour" aria-label="Tour of this page">
+  <div class="yourss-tour-hole" aria-hidden="true"></div>
+  <div class="yourss-tour-card">
+    <section data-target="details.yourss-folder[open] [data-action='add-channel'], [data-action='add-channel']">
+      <strong>Add a channel</strong>
+      <p>The <b>+</b> of a folder adds a channel or a playlist to it.</p>
+    </section>
+    <section data-target=".yourss-sidebar [data-action='new-folder']" hidden>
+      <strong>Make a folder</strong>
+      <p>Sort your channels into folders. The <b>⋯</b> of a folder renames, moves or deletes it.</p>
+    </section>
+    <section data-target=".yourss-brand-menu" hidden>
+      <strong>The menu of your page</strong>
+      <p>Its name opens what you can do with it. <span class="yourss-own-only">The blue house tells a <b>local page</b>, saved in this browser.</span><span class="yourss-portable-only">The yellow link tells a <b>portable page</b>, held by its address only.</span></p>
+    </section>
+    <section data-target="#yourss-page-menu [data-action='export']" data-menu hidden>
+      <strong>Export your page</strong>
+      <p class="yourss-own-only">It <b>stays in this browser</b>. Export it to keep a copy, or to set it up elsewhere: an address, a QR code or a file.</p>
+      <p class="yourss-portable-only">Each change makes a <b>new address</b>. Bookmark it, or drag the <b>Address</b> of <b>Export</b> to your bookmarks bar. Do it again after a change.</p>
+    </section>
+    <footer>
+      <span class="yourss-tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button type="button" class="yourss-btn is-plain" data-action="tour-end">Skip</button>
+      <button type="button" class="yourss-btn" data-action="tour-next">Next</button>
+    </footer>
+  </div>
+</dialog>

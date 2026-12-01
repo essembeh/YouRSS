@@ -29,6 +29,7 @@
   {% endif %}
   <div class="yourss-account-group">
     <button type="button" class="yourss-account-item" data-action="settings"><svg><use href="#i-settings" /></svg><span>Settings</span></button>
+    {% if own_page %}<button type="button" class="yourss-account-item" data-action="tour"><svg><use href="#i-compass" /></svg><span>Show me around</span></button>{% endif %}
   </div>
   {% if protected %}
   <form class="yourss-logout yourss-account-group" method="post" action="/u/{{ user_name }}">
