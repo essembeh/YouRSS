@@ -235,14 +235,6 @@ users:
           - UCQsmxaMzYr76Yd1iqMEq8TA
 ```
 
-### Migrating from 0.83
-
-- the home page is now the page of the visitor. The address of a page made of ids (`/UC…,PL…`) now opens a portable page: its menu adds it to yours
-- the published pages (`/p/<name>`) are gone: `publish` is still accepted in the users file, and ignored
-- a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` leads to it
-- `YOURSS_CUSTOM_PAGES_ENABLED` (`yourss.customPagesEnabled`) is replaced by `YOURSS_HOSTED_ONLY` (`yourss.hostedOnly`), **its opposite**: `false` becomes `true`. The former name is ignored
-- `YOURSS_MAX_PAGE_ITEMS` is now `YOURSS_MAX_FOLDER_ITEMS` (`yourss.maxFolderItems`): it limits a folder instead of a page, `20` by default instead of `12`
-
 ## 🚫 Hosted pages only
 
 By default the home page lets any visitor build a page, kept in their browser.
