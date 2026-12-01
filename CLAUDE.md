@@ -47,7 +47,7 @@ by the instance, one CSS file, vanilla JavaScript modules (ES modules resolved b
 | `src/yourss/main.py` | the FastAPI application |
 | `src/yourss/schema.py`, `settings.py` | settings (`YOURSS_*`) and the pages and users file model |
 | `src/yourss/warmup.py` | the background refresh of every page, started by the `lifespan` of the application |
-| `src/yourss/routers/` | pages (`web`), htmx fragments (`htmx`), `api` |
+| `src/yourss/routers/` | pages (`web`), htmx fragments (`htmx`), `api`, the former addresses (`legacy`) |
 | `src/yourss/youtube/` | HTTP client, RSS feed models, video and channel models |
 | `src/yourss/templates/`, `static/` | Jinja templates, `yourss.css`, the `yourss*.js` modules, `htmx-<version>.min.js` (bumped by hand), icons |
 | `charts/yourss/` | Helm chart, one value per setting, same defaults as the application |

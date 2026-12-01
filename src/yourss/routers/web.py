@@ -25,6 +25,7 @@ from ..security import (
 from ..settings import current_config, static_folder
 from ..youtube import YoutubeApi
 from .jinja import error_page, is_htmx, template_page
+from .legacy import current_address
 from .schema import ChannelId
 from .utils import folder_address, page_context
 
@@ -204,8 +205,11 @@ async def user_config(user: User = Depends(get_auth_user)) -> UserConfig:
     return await resolve_folders(user.pages, YoutubeApi())
 
 
-async def not_found(request: Request) -> HTMLResponse:
-    """What no route answers (default of the router); nothing of the address is echoed."""
+async def not_found(request: Request) -> Response:
+    """What no route answers (default of the router): a former address, else an error which echoes nothing of it."""
+    address = current_address(request.scope["path"], request.url.query) if request.method in ("GET", "HEAD") else None
+    if address is not None and not is_htmx(request):
+        return RedirectResponse(address)
     return error_page(
         request,
         HTTP_404_NOT_FOUND,

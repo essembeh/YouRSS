@@ -237,7 +237,7 @@ async def test_local_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatc
 
 
 @mark.parametrize("enabled", [True, False])
-@mark.parametrize("path", ["/wp-login.php", "/p/fun", f"/{CHANNEL}", f"/{CHANNEL},{CHANNEL}", "/a/b/c"])
+@mark.parametrize("path", ["/wp-login.php", "/p/fun", f"/{CHANNEL},nope", f"/a/{CHANNEL}", "/a/b/c"])
 async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path: str, enabled: bool) -> None:
     monkeypatch.setattr(current_config, "local_pages_enabled", enabled)
     resp = await client.get(path)
@@ -245,6 +245,34 @@ async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path:
     # No way to a home page that would be refused
     assert ("yourss-empty-action" in resp.text) is enabled
     assert ('href="/"' in resp.text) is enabled
+
+
+@mark.parametrize(
+    "path,location",
+    [
+        (f"/{CHANNEL}", f"/#page=My%20portable%20page;Homepage:{CHANNEL}"),
+        (f"/{CHANNEL}/", f"/#page=My%20portable%20page;Homepage:{CHANNEL}"),
+        (
+            f"/{CHANNEL},{PLAYLIST_ID}%2C{CHANNEL}",
+            f"/#page=My%20portable%20page;Homepage:{CHANNEL},{PLAYLIST_ID}",
+        ),
+        (f"/{CHANNEL}?c={CHANNEL}", f"/?f=Homepage&c={CHANNEL}#page=My%20portable%20page;Homepage:{CHANNEL}"),
+        ("/u/alice/fun", "/u/alice?f=fun"),
+        (f"/u/alice/Card%20magic/?c={CHANNEL}", f"/u/alice?f=Card%20magic&c={CHANNEL}"),
+        ("/u/a%3Fb/c%26d%23e", "/u/a%3Fb?f=c%26d%23e"),
+    ],
+)
+async def test_legacy_address(client: AsyncClient, path: str, location: str) -> None:
+    resp = await client.get(path)
+    assert resp.status_code == 307 and resp.headers["location"] == location
+    # A page only, never a fragment nor a form
+    assert (await client.get(path, headers=HTMX)).status_code == 404
+    assert (await client.post(path)).status_code == 404
+
+
+async def test_legacy_address_unlimited(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "max_folder_items", 1)
+    assert (await client.get(f"/{CHANNEL},{PLAYLIST_ID}")).headers["location"].endswith(f"{CHANNEL},{PLAYLIST_ID}")
 
 
 @mark.parametrize(
@@ -413,8 +441,7 @@ async def test_user_folder_fragment(client: AsyncClient) -> None:
         ("/u/alice/?f=Cards&listen", "/u/alice?f=Cards&listen"),
         ("/u/bob/", "/u/bob"),
         # No route without the slash either
-        ("/u/alice/Cards/", None),
-        ("/u/alice/Cards", None),
+        ("/u/alice/Cards/Music/", None),
         ("/u/%2F%2Fevil.tld/", None),
         ("/u//", None),
     ],

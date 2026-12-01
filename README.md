@@ -237,9 +237,9 @@ users:
 
 ### Migrating from 0.83
 
-- the home page is now the page of the visitor. The pages made of ids (`/UC…,PL…`) are gone: paste the ids of their address in the *Add* field of a folder
+- the home page is now the page of the visitor. The address of a page made of ids (`/UC…,PL…`) now opens a portable page: its menu adds it to yours
 - the published pages (`/p/<name>`) are gone: `publish` is still accepted in the users file, and ignored
-- a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` is gone
+- a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` leads to it
 - `YOURSS_CUSTOM_PAGES_ENABLED` is now `YOURSS_LOCAL_PAGES_ENABLED` (`yourss.localPagesEnabled`): **the former name is ignored**, rename it if you had turned these pages off
 - `YOURSS_MAX_PAGE_ITEMS` is now `YOURSS_MAX_FOLDER_ITEMS` (`yourss.maxFolderItems`): it limits a folder instead of a page, `20` by default instead of `12`
 
