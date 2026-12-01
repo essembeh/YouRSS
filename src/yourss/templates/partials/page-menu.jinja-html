@@ -16,12 +16,12 @@
     <button type="button" class="yourss-account-item" data-action="add-portable"><svg><use href="#i-folder-plus" /></svg><span>Add to my page</span></button>
     <button type="button" class="yourss-account-item" data-action="replace-by-portable"><svg><use href="#i-folder-open" /></svg><span>Replace my page</span></button>
   </div>
-  {% elif local_pages %}
+  {% elif not hosted_only %}
   <div class="yourss-account-group">
     <button type="button" class="yourss-account-item" data-action="add-user" data-url="/u/{{ user_name }}/config" data-name="{{ user_name }}"><svg><use href="#i-folder-plus" /></svg><span>Add to my page</span></button>
   </div>
   {% endif %}
-  {% if own_page or local_pages %}
+  {% if own_page or not hosted_only %}
   <div class="yourss-account-group">
     <a class="yourss-account-item{% if own_page %} yourss-portable-only{% endif %}" href="/" data-kind="local"><svg><use href="#i-home" /></svg><span>Go to my page</span></a>
     <button type="button" class="yourss-account-item" data-action="new-portable" data-kind="portable"><svg><use href="#i-link" /></svg><span>New portable page</span></button>

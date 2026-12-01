@@ -42,8 +42,8 @@ spec:
               value: {{ .Values.yourss.timezone | quote }}
             - name: LOGURU_LEVEL
               value: {{ .Values.yourss.logLevel | quote }}
-            - name: YOURSS_LOCAL_PAGES_ENABLED
-              value: {{ .Values.yourss.localPagesEnabled | quote }}
+            - name: YOURSS_HOSTED_ONLY
+              value: {{ .Values.yourss.hostedOnly | quote }}
             - name: YOURSS_MAX_FOLDER_ITEMS
               value: {{ .Values.yourss.maxFolderItems | quote }}
             - name: YOURSS_API_DOCS_ENABLED

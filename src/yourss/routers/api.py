@@ -43,8 +43,8 @@ async def _channel_name(api: YoutubeApi, text: str) -> str | None:
 @router.get("/resolve")
 async def resolve(q: Annotated[str, Query(min_length=1, max_length=200)]) -> dict[str, str]:
     """Resolve what a visitor typed to a channel or a playlist (docs/specs/landing-page.md)."""
-    if not current_config.local_pages_enabled:
-        raise HTTPException(HTTP_403_FORBIDDEN, detail="Local pages are disabled on this instance")
+    if current_config.hosted_only:
+        raise HTTPException(HTTP_403_FORBIDDEN, detail="This instance only has hosted pages")
     api = YoutubeApi()
     try:
         if (playlist_id := parse_playlist_reference(q)) is not None:

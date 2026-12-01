@@ -26,7 +26,7 @@ the application. The meaning of each setting is documented in the
 | `yourss.image.pullPolicy` | `IfNotPresent` | |
 | `yourss.timezone` | `Europe/Paris` | `TZ` |
 | `yourss.logLevel` | `INFO` | `LOGURU_LEVEL` |
-| `yourss.localPagesEnabled` | `true` | `YOURSS_LOCAL_PAGES_ENABLED` |
+| `yourss.hostedOnly` | `false` | `YOURSS_HOSTED_ONLY` |
 | `yourss.maxFolderItems` | `20` | `YOURSS_MAX_FOLDER_ITEMS` |
 | `yourss.apiDocsEnabled` | `false` | `YOURSS_API_DOCS_ENABLED` |
 | `yourss.cacheEnabled` | `false` | `YOURSS_CACHE_ENABLED` |

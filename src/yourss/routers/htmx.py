@@ -139,7 +139,7 @@ async def htmx_folder(
     ids: Annotated[str, Query(description="Channel and playlist ids, separated by commas")] = "",
 ) -> HTMLResponse:
     """A folder of the page of the visitor: the browser names its channels, up to YOURSS_MAX_FOLDER_ITEMS."""
-    if not current_config.local_pages_enabled:
+    if current_config.hosted_only:
         raise HTTPException(HTTP_403_FORBIDDEN)
     names = parse_subscriptions(ids)
     if names is None:

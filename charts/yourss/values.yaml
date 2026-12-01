@@ -12,9 +12,9 @@ yourss:
 
   # --- Application settings: each value maps to one YOURSS_* environment variable
 
-  # YOURSS_LOCAL_PAGES_ENABLED: local and portable pages, built by the visitors. When false, only
-  # the hosted pages below remain
-  localPagesEnabled: true
+  # YOURSS_HOSTED_ONLY: when true, the instance only has the hosted pages declared below: visitors
+  # build no local nor portable page
+  hostedOnly: false
   # YOURSS_MAX_FOLDER_ITEMS: how many channels and playlists a folder of these pages may hold
   maxFolderItems: 20
   # YOURSS_API_DOCS_ENABLED: serve the generated API documentation (/docs, /redoc, /openapi.json)

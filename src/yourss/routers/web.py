@@ -35,11 +35,11 @@ router = APIRouter()
 @router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
     """The page of the visitor: an empty shell, its folders live in the browser (docs/specs/landing-page.md)."""
-    if not current_config.local_pages_enabled:
+    if current_config.hosted_only:
         return error_page(
             request,
             HTTP_403_FORBIDDEN,
-            "Local pages are disabled",
+            "This instance only has hosted pages",
             "The administrator of this instance does not let visitors build their own page.",
         )
     return template_page(
@@ -172,7 +172,7 @@ async def user_page(
         "user_name": user.name,
         "folders": user.pages,
         "protected": user.password is not None,
-        "local_pages": current_config.local_pages_enabled,
+        "hosted_only": current_config.hosted_only,
     }
     if name == "":
         return template_page(request, "pages/view.jinja-html", **tree)
@@ -200,7 +200,7 @@ async def user_page(
 async def user_config(user: User = Depends(get_auth_user)) -> UserConfig:
     """The folders of a user as a page of a visitor holds them, to be added to it (docs/specs/landing-page.md §6).
     Under the path of the user, which its login cookie is bound to."""
-    if not current_config.local_pages_enabled:
+    if current_config.hosted_only:
         raise HTTPException(HTTP_403_FORBIDDEN)
     return await resolve_folders(user.pages, YoutubeApi())
 

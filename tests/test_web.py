@@ -206,7 +206,7 @@ async def test_user_config(client: AsyncClient, monkeypatch: MonkeyPatch) -> Non
         assert body["folders"][0]["channels"] == ["UCOaAb5oXQ9x2hSmINrffWBQ", PLAYLIST_ID]
 
     assert (await client.get("/u/unknown/config")).status_code == 404
-    monkeypatch.setattr(current_config, "local_pages_enabled", False)
+    monkeypatch.setattr(current_config, "hosted_only", True)
     assert (await client.get("/u/alice/config")).status_code == 403
     assert "add-user" not in (await client.get("/u/alice")).text
 
@@ -223,11 +223,11 @@ async def test_user_folders_behind_the_password(client: AsyncClient) -> None:
     assert (await client.get("/u/bob/config")).status_code == 401
 
 
-async def test_local_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setattr(current_config, "local_pages_enabled", False)
+async def test_hosted_only(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "hosted_only", True)
     for path in ("/", "/?f=Homepage"):
         resp = await client.get(path)
-        assert resp.status_code == 403 and "Local pages are disabled" in resp.text
+        assert resp.status_code == 403 and "This instance only has hosted pages" in resp.text
         assert "data-own-page" not in resp.text
     assert (await client.get("/api/resolve", params={"q": CHANNEL})).status_code == 403
     assert (await client.get(f"/htmx/folder/music?ids={CHANNEL}", headers=HTMX)).status_code == 403
@@ -239,7 +239,7 @@ async def test_local_pages_disabled(client: AsyncClient, monkeypatch: MonkeyPatc
 @mark.parametrize("enabled", [True, False])
 @mark.parametrize("path", ["/wp-login.php", "/p/fun", f"/{CHANNEL},nope", f"/a/{CHANNEL}", "/a/b/c"])
 async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path: str, enabled: bool) -> None:
-    monkeypatch.setattr(current_config, "local_pages_enabled", enabled)
+    monkeypatch.setattr(current_config, "hosted_only", not enabled)
     resp = await client.get(path)
     assert resp.status_code == 404 and "This page does not exist" in resp.text
     # No way to a home page that would be refused

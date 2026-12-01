@@ -12,8 +12,8 @@ class AppSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="YOURSS_")
 
-    # Local pages, and the portable ones made from them (docs/specs/landing-page.md); off, only the hosted ones remain
-    local_pages_enabled: bool = True
+    # Only the hosted pages: visitors build no local nor portable page (docs/specs/landing-page.md §5)
+    hosted_only: bool = False
     # How many channels and playlists a folder of these pages may hold: each is a request to Youtube, asked by anyone
     max_folder_items: int = Field(default=20, ge=1)
     # Serve the generated API documentation (/docs, /redoc, /openapi.json); off outside development

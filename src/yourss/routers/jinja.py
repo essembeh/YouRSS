@@ -45,7 +45,7 @@ def link_prefix(request: Request) -> str:
 
 def home_path() -> str:
     """Where the brand links lead: an empty one reloads the page, when the home page would be refused."""
-    return "/" if current_config.local_pages_enabled else ""
+    return "" if current_config.hosted_only else "/"
 
 
 def template_page(

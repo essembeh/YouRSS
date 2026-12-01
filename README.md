@@ -192,7 +192,7 @@ Then visit [http://localhost:8000/](http://localhost:8000/)
 
 | VARIABLE | DEFAULT | HELM VALUE | DESCRIPTION |
 |----------|---------|------------|-------------|
-| YOURSS_LOCAL_PAGES_ENABLED | `True` | `yourss.localPagesEnabled` | Local and portable pages: let visitors build their own, kept in their browser or in an address. If set to `false`, the home page shows an error (`403`), and only the *users* remain |
+| YOURSS_HOSTED_ONLY | `False` | `yourss.hostedOnly` | By default, visitors can build their own pages: *local*, kept in their browser, or *portable*, kept in an address. If set to `true`, the instance only has the *hosted* pages, those of its *users*, and the home page shows an error (`403`) |
 | YOURSS_MAX_FOLDER_ITEMS | `20` | `yourss.maxFolderItems` | How many channels and playlists a folder of a local or portable page may hold. The hosted pages are not limited |
 | YOURSS_API_DOCS_ENABLED | `False` | `yourss.apiDocsEnabled` | If set to `true`, the generated API documentation is served at `/docs`, `/redoc` and `/openapi.json`. Meant for development: it is off in the docker image and in the Helm chart |
 | YOURSS_USERS_FILE |  | `yourss.users` | The users of the instance and their pages, in a YAML file (the Helm chart builds it from the values and stores it in a *Secret*) |
@@ -240,16 +240,16 @@ users:
 - the home page is now the page of the visitor. The address of a page made of ids (`/UC…,PL…`) now opens a portable page: its menu adds it to yours
 - the published pages (`/p/<name>`) are gone: `publish` is still accepted in the users file, and ignored
 - a folder of a user is at `/u/alice?f=fun`, `/u/alice/fun` leads to it
-- `YOURSS_CUSTOM_PAGES_ENABLED` is now `YOURSS_LOCAL_PAGES_ENABLED` (`yourss.localPagesEnabled`): **the former name is ignored**, rename it if you had turned these pages off
+- `YOURSS_CUSTOM_PAGES_ENABLED` (`yourss.customPagesEnabled`) is replaced by `YOURSS_HOSTED_ONLY` (`yourss.hostedOnly`), **its opposite**: `false` becomes `true`. The former name is ignored
 - `YOURSS_MAX_PAGE_ITEMS` is now `YOURSS_MAX_FOLDER_ITEMS` (`yourss.maxFolderItems`): it limits a folder instead of a page, `20` by default instead of `12`
 
-## 🚫 Disable the local and portable pages
+## 🚫 Hosted pages only
 
 By default the home page lets any visitor build a page, kept in their browser.
-The administrator of an instance can turn this off, for example to keep the instance for the *users* declared in the configuration:
+The administrator of an instance can turn this off, to only serve the pages of the *users* declared in the configuration:
 
-- set `YOURSS_LOCAL_PAGES_ENABLED=false`, or `yourss.localPagesEnabled: false` in the Helm values
-- the home page then shows an error (`403`), and channels can no longer be added
+- set `YOURSS_HOSTED_ONLY=true`, or `yourss.hostedOnly: true` in the Helm values
+- the home page then shows an error (`403`), channels can no longer be added, and the address of a *portable* page is refused
 - the hosted pages (`/u/<user>`) keep working
 
 > Note: this does not make the instance private, the routes which feed the pages (`/htmx/...`) still answer for any channel.

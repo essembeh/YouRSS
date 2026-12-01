@@ -75,4 +75,5 @@ def test_file_names_are_checked() -> None:
 
 def test_limit_has_the_same_default_in_the_chart() -> None:
     assert AppSettings.model_fields["max_folder_items"].default == 20
+    assert AppSettings.model_fields["hosted_only"].default is False
     assert "\n  maxFolderItems: 20\n" in Path("charts/yourss/values.yaml").read_text()
