@@ -115,7 +115,6 @@ def login_page(request: Request, user: User, *, error: bool = False) -> HTMLResp
         "pages/login.jinja-html",
         status_code=HTTP_401_UNAUTHORIZED,
         title=f"/u/{user.name}",
-        home_path="/",
         user_name=user.name,
         error=error,
     )

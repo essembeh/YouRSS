@@ -115,13 +115,14 @@ const openFolder = () => $("details.yourss-folder[open]")?.dataset.folder ?? nul
 // The name dialog saves with the function it was opened with: why the name is refused, or null
 let saveName = null
 
-function openNameDialog({ title, label, value = "", ok, save, portable = false }) {
+function openNameDialog({ title, label, value = "", ok, save, icon = "i-folder", portable = false }) {
   const dialog = $("#yourss-folder-dialog")
   const { name } = $("form", dialog).elements
   saveName = save
   $(".yourss-add-error", dialog).hidden = true
   $("strong", dialog).textContent = title
   $(".yourss-portable-note", dialog).hidden = !portable
+  $(".yourss-add-field use", dialog).setAttribute("href", `#${icon}`)
   $(".yourss-add-submit", dialog).textContent = ok
   name.value = value
   name.placeholder = label
@@ -144,6 +145,7 @@ function newPortablePage() {
     title: "New portable page",
     label: "Page name",
     value: "My portable page",
+    icon: "i-link",
     portable: true,
     ok: "Create",
     save: (name) => {
@@ -157,7 +159,10 @@ function newPortablePage() {
   })
 }
 
-const renamePage = () => openNameDialog({ title: "Name of the page", label: "Page name", value: shownPage().name, ok: "Rename", save: savePageName })
+function renamePage() {
+  const icon = portablePage ? "i-link" : "i-home"
+  openNameDialog({ title: "Name of the page", label: "Page name", value: shownPage().name, ok: "Rename", icon, save: savePageName })
+}
 
 // A page of an address is renamed by another address: its bookmark is not changed
 function savePageName(name) {

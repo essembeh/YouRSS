@@ -2,6 +2,7 @@
 <dialog id="yourss-export" class="yourss-settings">
   <div class="yourss-settings-box">
     {{ dialog_head("Export my page") }}
+    <p id="yourss-export-limit" class="yourss-add-error" role="alert" hidden></p>
     <div class="yourss-export-tiles">
       <a href="/" role="button" class="yourss-btn yourss-export-tile" data-action="export-copy" title="Click to copy, or drag it to the bookmarks bar"><svg><use href="#i-link" /></svg><strong>Address</strong><small>Copy or drag</small></a>
       <button type="button" class="yourss-btn yourss-export-tile" data-action="export-qr"><svg><use href="#i-qr" /></svg><strong>QR code</strong><small>Show</small></button>

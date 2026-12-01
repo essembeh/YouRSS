@@ -43,6 +43,11 @@ def link_prefix(request: Request) -> str:
     return f"{folder_address(path, folder[-1])}&" if folder else f"{path}?"
 
 
+def home_path() -> str:
+    """Where the brand links lead: an empty one reloads the page, when the home page would be refused."""
+    return "/" if current_config.local_pages_enabled else ""
+
+
 def template_page(
     request: Request, template_name: str, *, status_code: int = HTTP_200_OK, **kwargs: Any
 ) -> _TemplateResponse:
@@ -52,6 +57,7 @@ def template_page(
         context={
             "request": request,
             "link_prefix": link_prefix(request),
+            "home_path": home_path(),
             "max_folder_items": current_config.max_folder_items,
             "version": __version__,
         }
@@ -64,8 +70,8 @@ def error_page(
     request: Request, status_code: int, title: str, message: str, *, link: str | None = None
 ) -> _TemplateResponse:
     # No way to a home page that would be refused
-    if link == "/" and not current_config.local_pages_enabled:
-        link = None
+    if link == "/":
+        link = home_path() or None
     return template_page(
         request,
         "pages/error.jinja-html",

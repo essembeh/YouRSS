@@ -107,7 +107,7 @@
   <div class="yourss-app">
     <header class="yourss-topbar">
       <button type="button" class="yourss-icon-btn" data-action="menu" aria-label="Menu"><svg><use href="#i-menu" /></svg></button>
-      <a class="yourss-brand" href="{{ home_path|default(request.url.path) }}"><img src="{{ static_url('icons/icon-192.png') }}" width="24" height="24" alt="" /><span>You<em>RSS</em></span></a>
+      <a class="yourss-brand" href="{{ request.url.path if folders is defined else home_path }}"><img src="{{ static_url('icons/icon-192.png') }}" width="24" height="24" alt="" /><span>You<em>RSS</em></span></a>
       {% if folders is defined %}
       {# Phones: the open folder and its neighbours, the same move as a swipe on the content #}
       <nav class="yourss-folder-nav" aria-label="Folders">

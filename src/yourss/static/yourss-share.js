@@ -82,6 +82,14 @@ function openExport() {
   $("#yourss-export-qr-box").hidden = true
   $("#yourss-export-qr").classList.remove("is-full")
   $("#yourss-export-qr-error").hidden = true
+  const crowded = $("#yourss-export-limit")
+  crowded.hidden = true
+  try {
+    withinLimit(shownPage())
+  } catch (error) {
+    crowded.textContent = `${sentence(error.message)} It would refuse this copy.`
+    crowded.hidden = false
+  }
   dialog.showModal()
 }
 
@@ -264,7 +272,8 @@ async function addUser(el) {
     if (!response.ok) {
       throw new Error(`error ${response.status}`)
     }
-    answer = await response.json()
+    const { missing, ...config } = await response.json()
+    answer = { missing: [...missing], folders: parsed(config).folders }
   } catch {
     refuse("The folders of this page could not be read, try again in a moment.")
     return
@@ -272,7 +281,7 @@ async function addUser(el) {
   const missing = answer.missing.length > 0 ? ` Not found on Youtube, left out: ${answer.missing.join(", ")}.` : ""
   const { name } = el.dataset
   const source = { of: ` of ${name}`, after: `, and later changes of ${name} will not follow` }
-  await addFolders(parsed(answer).folders, source, missing)
+  await addFolders(answer.folders, source, missing)
 }
 
 // Each folder counts: a channel already in another one is added too

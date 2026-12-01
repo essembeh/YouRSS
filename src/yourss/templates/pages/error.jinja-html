@@ -1,6 +1,4 @@
 {% extends "pages/base.jinja-html" %}
-{# Nothing of a refused address is echoed: the brand links lead to the home page #}
-{% set home_path = "/" %}
 {% block content %}
 <div class="yourss-empty" role="alert">
   <strong>{{ title }}</strong>

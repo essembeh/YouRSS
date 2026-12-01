@@ -156,7 +156,7 @@ function decoded(text) {
 }
 
 export function markDirty() {
-  const dirty = portablePage ? editedAddresses().includes(location.hash) : store.get("page-dirty") === "1"
+  const dirty = portablePage ? addresses("edited").includes(location.hash) : store.get("page-dirty") === "1"
   const buttons = '[data-action="page-menu"], [data-action="export"], .yourss-topbar .yourss-icon-btn[data-action="menu"]'
   $$(buttons).forEach((el) => el.classList.toggle("is-dirty", dirty))
 }
@@ -204,13 +204,13 @@ export function saveShown(config, name) {
   if (portablePage) {
     askToBookmark()
     const hash = PAGE_PREFIX + encoded(config)
-    const edited = editedAddresses()
-    // Coming back by hand to the address the edits started from is no change
+    const edited = addresses("edited")
+    // Coming back by hand to an address the edits started from, or exported, is no change
     if (!edited.includes(location.hash)) {
-      session.set("edited-from", location.hash)
+      keepAddress("kept", location.hash)
     }
-    if (hash !== session.get("edited-from")) {
-      keepEdited([...edited.filter((other) => other !== hash), hash])
+    if (!addresses("kept").includes(hash)) {
+      keepAddress("edited", hash)
     }
     location.assign((name ? folderPath(name) : "/") + hash)
     return true
@@ -222,23 +222,26 @@ export function saveShown(config, name) {
   return saved
 }
 
-/* ---------- the addresses made by an edit in this tab, until they are exported ---------- */
-const MAX_EDITED = 50
+/* ---------- the addresses of this tab: `edited` made by an edit and not exported, `kept` the others edits came from ---------- */
+const MAX_ADDRESSES = 50
 
-function editedAddresses() {
+function addresses(key) {
   try {
-    return JSON.parse(session.get("edited")) ?? []
+    return JSON.parse(session.get(key)) ?? []
   } catch {
     return []
   }
 }
 
-const keepEdited = (addresses) => session.set("edited", JSON.stringify(addresses.slice(-MAX_EDITED)))
+const setAddresses = (key, list) => session.set(key, JSON.stringify(list.slice(-MAX_ADDRESSES)))
+const without = (key, address) => addresses(key).filter((other) => other !== address)
+const keepAddress = (key, address) => setAddresses(key, [...without(key, address), address])
 
 // The page shown has a copy elsewhere: no dot until its next change
 export function markExported() {
   if (portablePage) {
-    keepEdited(editedAddresses().filter((address) => address !== location.hash))
+    setAddresses("edited", without("edited", location.hash))
+    keepAddress("kept", location.hash)
   } else {
     store.set("page-dirty", "0")
   }

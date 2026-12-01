@@ -244,6 +244,7 @@ async def test_unknown_path(client: AsyncClient, monkeypatch: MonkeyPatch, path:
     assert resp.status_code == 404 and "This page does not exist" in resp.text
     # No way to a home page that would be refused
     assert ("yourss-empty-action" in resp.text) is enabled
+    assert ('href="/"' in resp.text) is enabled
 
 
 @mark.parametrize(
