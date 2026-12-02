@@ -38,7 +38,7 @@
     <button type="button" class="yourss-toggle" data-action="toggle" data-flag="dock" aria-pressed="true">
       <svg><use href="#i-dock" /></svg><span class="yourss-toggle-text"><strong>Mini player</strong><small>Keep playing in a corner when the video leaves the screen, instead of closing the player</small></span><i class="yourss-switch"></i>
     </button>
-    <button type="button" class="yourss-toggle" data-action="toggle" data-flag="no-captions" aria-pressed="false">
+    <button type="button" class="yourss-toggle" data-action="toggle" data-flag="no-captions" aria-pressed="true">
       <svg><use href="#i-captions" /></svg><span class="yourss-toggle-text"><strong>No captions</strong><small>Start every video without captions, even when Youtube would show them</small></span><i class="yourss-switch"></i>
     </button>
 

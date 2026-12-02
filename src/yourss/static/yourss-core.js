@@ -50,7 +50,7 @@ export const store = storage(() => localStorage)
 export const session = storage(() => sessionStorage)
 
 // On / off settings, off until the user turns them on, except those on by default; a toggle stores "1" or "0"
-const FLAG_DEFAULTS = { dock: "1" }
+const FLAG_DEFAULTS = { "dock": "1", "no-captions": "1" }
 export const flag = (name) => (store.get(name) ?? FLAG_DEFAULTS[name] ?? "0") === "1"
 
 // The listen mode (yourss-listen.js) is on: the player stays in its mini player, the cards are a queue
