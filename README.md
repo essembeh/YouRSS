@@ -103,7 +103,7 @@ Turn on *Remember watched* in the settings and the videos you played for a few s
 
 ### ▶️ Play in the page
 
-Click a thumbnail to play: the player takes the whole row, or the whole screen on a phone. A link on each card opens the video on Youtube. To play the videos one after the other, use *Listen*.
+Click a thumbnail to play: the player takes the whole row, or the whole screen on a phone. A link on each card opens the video on Youtube, another shares it, by the share menu of the phone or by mail. To play the videos one after the other, use *Listen*.
 
 ### 📺 Keep watching while you browse
 
@@ -195,6 +195,7 @@ Then visit [http://localhost:8000/](http://localhost:8000/)
 |----------|---------|------------|-------------|
 | YOURSS_HOSTED_ONLY | `False` | `yourss.hostedOnly` | By default, visitors can build their own pages: *local*, kept in their browser, or *portable*, kept in an address. If set to `true`, the instance only has the *hosted* pages, those of its *users*, and the home page shows an error (`403`) |
 | YOURSS_MAX_FOLDER_ITEMS | `20` | `yourss.maxFolderItems` | How many channels and playlists a folder of a local or portable page may hold. The hosted pages are not limited |
+| YOURSS_SHARE_ENABLED | `True` | `yourss.shareEnabled` | Each video card has a link to share the video, by the share menu of the system or else by mail. If set to `false`, the link is hidden |
 | YOURSS_API_DOCS_ENABLED | `False` | `yourss.apiDocsEnabled` | If set to `true`, the generated API documentation is served at `/docs`, `/redoc` and `/openapi.json`. Meant for development: it is off in the docker image and in the Helm chart |
 | YOURSS_USERS_FILE |  | `yourss.users` | The users of the instance and their pages, in a YAML file (the Helm chart builds it from the values and stores it in a *Secret*) |
 | YOURSS_CACHE_ENABLED | `False` | `yourss.cacheEnabled` | Keep the RSS feeds and the channel metadata (name, avatar) on disk. A feed younger than `YOURSS_CACHE_RSS_TTL` is served without asking Youtube, and when the fetch fails (Youtube's daily transient `404` windows, errors, timeouts) a feed younger than `YOURSS_CACHE_RSS_FALLBACK_TTL` is served instead of the error. Off by default: nothing is cached, every page load fetches its feeds and scrapes a page per channel |

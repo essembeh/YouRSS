@@ -16,6 +16,8 @@ class AppSettings(BaseSettings):
     hosted_only: bool = False
     # How many channels and playlists a folder of these pages may hold: each is a request to Youtube, asked by anyone
     max_folder_items: int = Field(default=20, ge=1)
+    # A link on each card to share the video: share sheet of the system, else mail
+    share_enabled: bool = True
     # Serve the generated API documentation (/docs, /redoc, /openapi.json); off outside development
     api_docs_enabled: bool = False
     # YAML file declaring the users and their hosted pages

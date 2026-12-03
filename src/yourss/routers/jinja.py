@@ -30,6 +30,7 @@ jinja_env.filters["date_humanize"] = date_humanize
 jinja_env.filters["age_text"] = age_text
 jinja_env.globals["static_url"] = static_url
 jinja_env.globals["folder_address"] = folder_address
+jinja_env.globals["share_enabled"] = lambda: current_config.share_enabled
 
 jinja = Jinja2Templates(env=jinja_env)
 

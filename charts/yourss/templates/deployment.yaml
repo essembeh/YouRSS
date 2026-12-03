@@ -46,6 +46,8 @@ spec:
               value: {{ .Values.yourss.hostedOnly | quote }}
             - name: YOURSS_MAX_FOLDER_ITEMS
               value: {{ .Values.yourss.maxFolderItems | quote }}
+            - name: YOURSS_SHARE_ENABLED
+              value: {{ .Values.yourss.shareEnabled | quote }}
             - name: YOURSS_API_DOCS_ENABLED
               value: {{ .Values.yourss.apiDocsEnabled | quote }}
             - name: YOURSS_CACHE_ENABLED

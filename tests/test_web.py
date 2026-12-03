@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 from bs4 import BeautifulSoup
 from fastapi import Request
@@ -589,6 +589,17 @@ async def test_htmx_channel_tabs(client: AsyncClient) -> None:
     assert resp.status_code == 200
     soup = BeautifulSoup(resp.text, features="html.parser")
     assert len(soup.find_all("div", id=re.compile(r"^yourss-video-"))) > 10
+    # Each card links to the video on Youtube, and shares it with its title, by mail without the share sheet
+    for card in soup.select(".yourss-video"):
+        url = f"https://www.youtube.com/watch?v={card['data-video-id']}"
+        title = card.select(".yourss-video-title")[0].get_text()
+        assert card.select('a[title="Open on Youtube"]')[0]["href"] == url
+        share = card.select('a[data-action="share"]')[0]
+        assert (share["data-title"], share["data-url"]) == (title, url)
+        mail = urlsplit(str(share["href"]))
+        assert mail.scheme == "mailto"
+        assert "/" not in mail.query
+        assert parse_qs(mail.query) == {"subject": [title], "body": [f"{title}\n{url}"]}
 
     # Youtube serves the channel home for a missing tab: it must render as an empty tab
     resp = await client.get(f"/htmx/streams/{channel}", headers=HTMX)
@@ -599,6 +610,14 @@ async def test_htmx_channel_tabs(client: AsyncClient) -> None:
 
     resp = await client.get(f"/htmx/posts/{channel}", headers=HTMX)
     assert resp.status_code == 422
+
+
+async def test_share_can_be_turned_off(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(current_config, "share_enabled", False)
+    resp = await client.get("/htmx/videos/UCVooVnzQxPSTXTMzSi1s6uw", headers=HTMX)
+    soup = BeautifulSoup(resp.text, features="html.parser")
+    assert soup.select(".yourss-video")
+    assert not soup.select('[data-action="share"]')
 
 
 async def test_api_resolve_from_video(client: AsyncClient) -> None:

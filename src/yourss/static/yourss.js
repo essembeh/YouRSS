@@ -194,6 +194,13 @@ const actions = {
     const video = videoOf(el)
     setWatched([video.dataset.videoId], !video.classList.contains("is-watched"))
   },
+  // The share sheet of the system where the browser has one (HTTPS only), else the mail link
+  share: (el, event) => {
+    if (navigator.share) {
+      event.preventDefault()
+      navigator.share({ title: el.dataset.title, url: el.dataset.url }).catch(() => undefined)
+    }
+  },
   "mark-feed-watched": () => setWatched(feedIds()),
   // The videos listed on the channel page, plus the ones the feed knows for this channel.
   "mark-channel-watched": (el) => {
@@ -272,7 +279,7 @@ on("click", (event) => {
   }
   const trigger = event.target.closest("[data-action]")
   if (trigger) {
-    actions[trigger.dataset.action]?.(trigger)
+    actions[trigger.dataset.action]?.(trigger, event)
   }
   // A click on a card, outside its image and its commands, selects it without playing
   const card = videoOf(event.target)

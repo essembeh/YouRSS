@@ -28,6 +28,7 @@ the application. The meaning of each setting is documented in the
 | `yourss.logLevel` | `INFO` | `LOGURU_LEVEL` |
 | `yourss.hostedOnly` | `false` | `YOURSS_HOSTED_ONLY` |
 | `yourss.maxFolderItems` | `20` | `YOURSS_MAX_FOLDER_ITEMS` |
+| `yourss.shareEnabled` | `true` | `YOURSS_SHARE_ENABLED` |
 | `yourss.apiDocsEnabled` | `false` | `YOURSS_API_DOCS_ENABLED` |
 | `yourss.cacheEnabled` | `false` | `YOURSS_CACHE_ENABLED` |
 | `yourss.cacheFolder` | `""` | `YOURSS_CACHE_FOLDER`, only set when not empty |

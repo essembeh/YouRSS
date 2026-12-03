@@ -17,6 +17,8 @@ yourss:
   hostedOnly: false
   # YOURSS_MAX_FOLDER_ITEMS: how many channels and playlists a folder of these pages may hold
   maxFolderItems: 20
+  # YOURSS_SHARE_ENABLED: a link on each video card to share the video
+  shareEnabled: true
   # YOURSS_API_DOCS_ENABLED: serve the generated API documentation (/docs, /redoc, /openapi.json)
   apiDocsEnabled: false
   # YOURSS_CACHE_ENABLED: keep the RSS feeds and the channel metadata (name, avatar) on disk. A
