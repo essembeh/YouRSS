@@ -2,6 +2,26 @@ apiVersion: v1
 entries:
   yourss:
   - apiVersion: v2
+    appVersion: 0.84.0
+    created: "2026-12-03T18:04:39.53255154Z"
+    description: Simple Youtube browser based on RSS feeds
+    digest: 025a032ab3357972979b4124d4479299bce3b4a4f613715054948f1f5e72ecea
+    home: https://github.com/essembeh/YouRSS
+    icon: https://raw.githubusercontent.com/essembeh/YouRSS/main/src/yourss/static/icons/icon-192.png
+    keywords:
+    - youtube
+    - rss
+    maintainers:
+    - email: essembeh@users.noreply.github.com
+      name: Sébastien MB
+    name: yourss
+    sources:
+    - https://github.com/essembeh/YouRSS
+    type: application
+    urls:
+    - https://github.com/essembeh/YouRSS/releases/download/yourss-0.84.0/yourss-0.84.0.tgz
+    version: 0.84.0
+  - apiVersion: v2
     appVersion: 0.83.8
     created: "2026-11-24T23:16:18.953597255Z"
     description: Simple Youtube browser based on RSS feeds
@@ -925,4 +945,4 @@ entries:
     urls:
     - https://github.com/essembeh/YouRSS/releases/download/yourss-0.6.0/yourss-0.6.0.tgz
     version: 0.6.0
-generated: "2026-11-24T23:16:18.953695922Z"
+generated: "2026-12-03T18:04:39.532678812Z"
