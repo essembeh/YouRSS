@@ -2529,7 +2529,7 @@ wheels = [
 
 [[package]]
 name = "yourss"
-version = "0.83.8"
+version = "0.84.0"
 source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
