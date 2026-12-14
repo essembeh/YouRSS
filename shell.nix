@@ -14,6 +14,7 @@ pkgs.mkShellNoCC {
       paths = [
         pkgs.oxlint # JavaScript, .oxlintrc.json
         pkgs.djlint # Jinja templates, [tool.djlint] of pyproject.toml
+        pkgs.yq-go # the chart version, `just release`
       ];
       pathsToLink = [ "/bin" ];
     })
