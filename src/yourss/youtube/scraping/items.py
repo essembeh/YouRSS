@@ -220,7 +220,11 @@ class ShortsLockupParser(ItemParser):
     node_key = "shortsLockupViewModel"
 
     _TITLE = Coalesce("overlayMetadata.primaryText.content", default=None)
-    _SUBTITLE = Coalesce("overlayMetadata.secondaryText.content", default=None)
+    _SUBTITLE = Coalesce(
+        "overlayMetadata.secondRow.metadataParts.0.text.content",
+        "overlayMetadata.secondaryText.content",
+        default=None,
+    )
     _THUMBNAIL = Coalesce(
         "thumbnailViewModel.image.sources.0.url",
         "onTap.innertubeCommand.reelWatchEndpoint.thumbnail.thumbnails.0.url",
