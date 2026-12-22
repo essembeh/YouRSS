@@ -54,6 +54,15 @@ class VideoDescription(BaseModel, frozen=True):
         return data
 
 
+class VideoEmbed(BaseModel, frozen=True):
+    """What oEmbed tells of a video: its title, its thumbnail and the address of its channel."""
+
+    title: str
+    author_name: str = ""
+    author_url: str = ""
+    thumbnail_url: str = ""
+
+
 class PlaylistDescription(BaseModel, frozen=True):
     """A playlist as a card of the Playlists tab of a channel shows it."""
 

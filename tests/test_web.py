@@ -13,8 +13,9 @@ from tests.sample import sample_playlist
 from yourss.routers.jinja import link_prefix
 from yourss.routers.schema import FolderName
 from yourss.routers.utils import next_page_url
+from yourss.routers.web import channel_page_address
 from yourss.settings import current_config, static_folder
-from yourss.youtube import ChannelPage, ChannelTab, YoutubeApi
+from yourss.youtube import ChannelDescription, ChannelPage, ChannelTab, YoutubeApi
 from yourss.youtube.utils import CHANNEL_PATTERN, PLAYLIST_PATTERN
 
 # What htmx sends with each of its requests
@@ -325,10 +326,94 @@ async def test_api_resolve(client: AsyncClient, query: str, http_status: int) ->
 
 
 async def test_watch(client: AsyncClient) -> None:
-    resp = await client.get("/watch?v=q5IMA244HXw")
-    assert resp.status_code == 307
+    resp = await client.get("/watch?v=XeJJahGQZkk&t=90")
+    assert resp.status_code == 200
+    soup = BeautifulSoup(resp.text, features="html.parser")
+    (viewer,) = soup.select("section.yourss-viewer[data-viewer-video=XeJJahGQZkk]")
+    assert viewer["data-start"] == "90"
+    # The video is a card of its own, its channel a link to its page on Youtube
+    (card,) = viewer.select(".yourss-video#yourss-video-XeJJahGQZkk")
+    assert card["data-channel-id"] == CHANNEL and "FREESTYLE GOD" in card.get_text()
+    (channel_link,) = card.select("a.yourss-video-channel")
+    assert channel_link["href"] == f"https://www.youtube.com/channel/{CHANNEL}" and not channel_link.has_attr("hx-get")
+    # Nothing is browsed here: a portable page holding only its channel, opened on it
+    assert not soup.select("#yourss-content")
+    (browse,) = viewer.select("a.yourss-viewer-browse")
+    assert browse["href"] == f"/?f=Homepage&c={CHANNEL}#page=Jonny%20Giger;Homepage:{CHANNEL}"
+    # No sidebar: the brand leads to my page, the commands of its channel are under it
+    assert not soup.select("#yourss-sidebar") and soup.select(".yourss-topbar a.yourss-brand[href='/']")
+    (add,) = viewer.select(".yourss-viewer-actions [data-action=viewer-add]")
+    assert add["data-channel-id"] == CHANNEL
+    assert soup.select("#yourss-viewer-add [data-viewer-folders]") and not soup.select("#yourss-page-menu")
+    assert soup.title is not None and "FREESTYLE GOD" in soup.title.text
 
-    assert resp.headers["Location"] == "https://www.youtube-nocookie.com/embed/q5IMA244HXw?autoplay=1"
+
+@mark.parametrize(
+    "link, location",
+    [
+        ("https://youtu.be/XeJJahGQZkk?si=abc&t=1m30s", "/watch?v=XeJJahGQZkk&t=90"),
+        ("https://www.youtube.com/watch?v=XeJJahGQZkk&list=PLx", "/watch?v=XeJJahGQZkk"),
+        ("https://www.youtube.com/shorts/XeJJahGQZkk", "/watch?v=XeJJahGQZkk"),
+        ("https://m.youtube.com/live/XeJJahGQZkk?feature=share", "/watch?v=XeJJahGQZkk"),
+    ],
+)
+async def test_watch_redirects_a_link(client: AsyncClient, link: str, location: str) -> None:
+    resp = await client.get("/watch", params={"v": link})
+    assert resp.status_code == 303 and resp.headers["location"] == location
+
+
+@mark.parametrize(
+    "query, http_status, text",
+    [
+        ({"v": "https://example.org/watch?v=XeJJahGQZkk"}, 422, "This is not a video"),
+        ({"v": "@JonnyGiger"}, 422, "This is not a video"),
+        ({"v": "AAAAAAAAAAA"}, 404, "This video cannot be found"),
+    ],
+)
+async def test_watch_refused(client: AsyncClient, query: dict[str, str], http_status: int, text: str) -> None:
+    resp = await client.get("/watch", params=query)
+    assert resp.status_code == http_status and text in resp.text
+
+
+@mark.parametrize(
+    "name, page",
+    [
+        ("Jonny Giger", "Jonny%20Giger"),
+        ("A;B:C,D/E", "A%20B%20C%20D%20E"),
+        ("x" * 40, "x" * 32),
+        ("..", "Channel"),
+        ("Cafe\u0301", "Caf%C3%A9"),
+    ],
+)
+def test_channel_page_address(name: str, page: str) -> None:
+    channel = ChannelDescription(channel_id=CHANNEL, name=name)
+    assert channel_page_address(channel) == f"/?f=Homepage&c={CHANNEL}#page={page};Homepage:{CHANNEL}"
+
+
+@mark.parametrize("query", [{}, {"v": "%s"}, {"v": " "}])
+async def test_watch_help(client: AsyncClient, query: dict[str, str]) -> None:
+    # No video, or a bookmark opened without its keyword: how to send links here
+    resp = await client.get("/watch", params=query)
+    assert resp.status_code == 200
+    soup = BeautifulSoup(resp.text, features="html.parser")
+    assert soup.select("form.yourss-viewer-open[action='/watch'] input[name=v]")
+    assert soup.select(".yourss-viewer-help a[data-bookmarklet]") and not soup.select("#yourss-sidebar")
+    (keyword, shortcut) = soup.select("[data-watch-address]")
+    assert keyword.text == "http://test/watch?v=%s" and shortcut.text == "http://test/watch?v="
+
+
+async def test_watch_hosted_only(client: AsyncClient, monkeypatch: MonkeyPatch) -> None:
+    # No local page to add the channel to, the video is still shown
+    monkeypatch.setattr(current_config, "hosted_only", True)
+    resp = await client.get("/watch?v=XeJJahGQZkk")
+    soup = BeautifulSoup(resp.text, features="html.parser")
+    assert resp.status_code == 200 and soup.select("[data-viewer-video]")
+    assert soup.select(".yourss-topbar [data-action=settings]")
+    # The bookmarklet that opens a Youtube video here, on every instance
+    assert soup.select("#yourss-settings a[data-bookmarklet][data-action=bookmarklet]")
+    assert not soup.select(
+        "[data-action=viewer-add], #yourss-viewer-add, .yourss-viewer-actions, a.yourss-brand[href='/']"
+    )
 
 
 async def test_user(client: AsyncClient) -> None:
@@ -470,6 +555,7 @@ async def test_trailing_slash(client: AsyncClient, address: str, location: str |
         ("http://test/?f=a%26b%20%22&p=PLx", "/?f=a%26b%20%22&"),
         ("http://test//evil.example?f=x", "/?f=x&"),
         ("http://test/", "/?"),
+        ("http://test/watch?v=nope", "/watch?"),
     ],
 )
 def test_link_prefix_keeps_the_folder(current: str, prefix: str) -> None:

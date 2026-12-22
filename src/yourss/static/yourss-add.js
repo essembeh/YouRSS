@@ -120,7 +120,7 @@ on("paste", (event) => {
 })
 
 on("submit", (event) => {
-  if (event.target.matches(".yourss-add-form:not(.yourss-folder-form)")) {
+  if (event.target.matches(".yourss-add-form:not(.yourss-folder-form, .yourss-viewer-new)")) {
     event.preventDefault()
     addChannels(event.target)
   }

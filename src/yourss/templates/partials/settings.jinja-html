@@ -42,6 +42,13 @@
       <svg><use href="#i-captions" /></svg><span class="yourss-toggle-text"><strong>No captions</strong><small>Start every video without captions, even when Youtube would show them</small></span><i class="yourss-switch"></i>
     </button>
 
+    {# A bookmarklet: yourss-viewer.js writes its address, the origin of this instance (docs/specs/video-viewer.md) #}
+    <div class="yourss-setting yourss-bookmarklet">
+      <span class="yourss-setting-name" title="Drag it to the bookmarks bar, then click it on a Youtube video">Bookmarklet</span>
+      <a class="yourss-btn yourss-bookmarklet-btn" href="#" data-action="bookmarklet" data-bookmarklet title="Drag me to the bookmarks bar"><svg><use href="#i-bookmark" /></svg><span>Open in YouRSS</span></a>
+      <p class="yourss-settings-note">Drag <em>Open in YouRSS</em> to the bookmarks bar: on a Youtube video, it opens the video here.</p>
+    </div>
+
     <div class="yourss-reset">
       <button type="button" class="yourss-btn yourss-reset-btn" data-action="reset-storage" title="Back to the default settings and forget the watched videos, your folders are kept">
         <svg><use href="#i-reset" /></svg><span>Reset settings</span>

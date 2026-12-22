@@ -22,7 +22,8 @@
  * ES modules without a build step, resolved by the import map of the base template:
  * `yourss/core` (helpers, storage, questions), `yourss/watched` (watched videos, counters), `yourss/player`
  * (YouTube player), `yourss/listen` (listen mode), `yourss/folders` and `yourss/swipe` (moving inside a page), the page of a
- * visitor in `yourss/page` (model), `yourss/share` (export, import), `yourss/editor` (interface) and `yourss/add` (add form), its tour in `yourss/tour`, and this entry point
+ * visitor in `yourss/page` (model), `yourss/share` (export, import), `yourss/editor` (interface) and `yourss/add` (add form), its tour in `yourss/tour`,
+ * the viewer of a video in `yourss/viewer`, and this entry point
  * (settings, keyboard, commands, htmx hooks).
  */
 import { $, $$, ask, flag, focusVideo, focusedVideo, listening, on, session, store, videoOf, visibleVideos } from "yourss/core"
@@ -33,6 +34,7 @@ import { initOwnPage, editorActions } from "yourss/editor"
 import { addActions, openAddDialog } from "yourss/add"
 import { PAGE_KEYS, readPage, sizeText } from "yourss/page"
 import { initTour, tourActions } from "yourss/tour"
+import { initViewer, viewerActions } from "yourss/viewer"
 import "yourss/swipe"
 import {
   closePlayer,
@@ -244,6 +246,7 @@ const actions = {
   ...editorActions,
   ...addActions,
   ...tourActions,
+  ...viewerActions,
 }
 
 on("click", (event) => {
@@ -426,6 +429,7 @@ refresh()
 if (listenInUrl()) {
   enterListen()
 }
+initViewer()
 
 // Handy from the browser console and from tests.
 window.yourss = { play, closePlayer, enterListen, setSetting, setWatched, store }

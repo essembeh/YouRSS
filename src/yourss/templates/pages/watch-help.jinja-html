@@ -1,0 +1,32 @@
+{# The viewer without a video (docs/specs/video-viewer.md): a link to paste, and how to send links here #}
+{% extends "pages/base.jinja-html" %}
+{% block content %}
+<section class="yourss-viewer-help" aria-label="Open a Youtube video">
+  <h1>Open a Youtube video in YouRSS</h1>
+  <form class="yourss-viewer-open" action="/watch" method="get" autocomplete="off">
+    <label class="yourss-search">
+      <svg><use href="#i-link" /></svg>
+      <input name="v" type="text" required maxlength="300" placeholder="Paste the link of a Youtube video" aria-label="Link of a Youtube video" autofocus />
+    </label>
+    <button type="submit" class="yourss-btn">Open</button>
+  </form>
+
+  <h2>A bookmarklet, on a computer</h2>
+  <p>Drag it to the bookmarks bar of your browser. On a Youtube video, a click on it opens the video here.</p>
+  <p><a class="yourss-btn yourss-bookmarklet-btn" href="#" data-action="bookmarklet" data-bookmarklet title="Drag me to the bookmarks bar"><svg><use href="#i-bookmark" /></svg><span>Open in YouRSS</span></a></p>
+
+  <h2>A keyword, in Firefox</h2>
+  <ol>
+    <li>Add a bookmark: <em>Bookmarks</em> › <em>Manage bookmarks</em>, then <em>Add bookmark</em> in the menu of a folder.</li>
+    <li>Its URL: <code data-watch-address>{{ watch_address }}</code>, its keyword: <code>yt</code>.</li>
+    <li>Type <code>yt</code>, a space and the link in the address bar: Firefox puts the link in place of <code>%s</code>.</li>
+  </ol>
+
+  <h2>A shortcut of the share menu, on iPhone and iPad</h2>
+  <ol>
+    <li>In the <em>Shortcuts</em> app, create a shortcut named <em>YouRSS</em>. In its details, turn on <em>Show in Share Sheet</em>, let it receive <em>URLs</em> and <em>Text</em>; <em>If there is no input</em>: <em>Get Clipboard</em>.</li>
+    <li>Add the actions <em>URL Encode</em> (the <em>Shortcut Input</em>), <em>URL</em> <code data-watch-address data-without-input>{{ watch_address|replace("%s", "") }}</code> followed by the <em>URL Encoded Text</em>, then <em>Open URLs</em>.</li>
+    <li>In the Youtube app, Safari or Messages: <em>Share</em>, then <em>YouRSS</em> (in the Youtube app, behind <em>More</em>).</li>
+  </ol>
+</section>
+{% endblock %}

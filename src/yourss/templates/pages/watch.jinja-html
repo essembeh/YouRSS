@@ -1,0 +1,39 @@
+{# The viewer of a video (docs/specs/video-viewer.md): the video alone, its channel browsed in a page of its own #}
+{% extends "pages/base.jinja-html" %}
+{% from "partials/macros.jinja-html" import dialog_head %}
+{% block content %}
+<section class="yourss-viewer" data-viewer-video="{{ video.video_id }}"{% if start %} data-start="{{ start }}"{% endif %} aria-label="Video">
+  <div class="yourss-grid yourss-viewer-grid">
+    {% include "partials/videos.jinja-html" %}
+  </div>
+  {% if channel_page %}
+  {# What to do with its channel: browse it in a page of its own, or add it to my page #}
+  <div class="yourss-viewer-actions">
+    <a class="yourss-btn yourss-viewer-browse" href="{{ channel_page }}" target="_blank" rel="noopener" title="A portable page holding only this channel, in a new tab">
+      <svg><use href="#i-compass" /></svg><span>Browse {{ video.channel.name }}</span>
+    </a>
+    <button type="button" class="yourss-btn" data-action="viewer-add" data-channel-id="{{ video.channel.channel_id }}" data-channel-name="{{ video.channel.name }}">
+      <svg><use href="#i-folder-plus" /></svg><span>Add to my page</span>
+    </button>
+  </div>
+  {% endif %}
+</section>
+
+{% if video.channel and not hosted_only %}
+<dialog id="yourss-viewer-add" class="yourss-settings">
+  <div class="yourss-settings-box">
+    {{ dialog_head("Add " ~ video.channel.name ~ " to my page") }}
+    <p class="yourss-settings-note">Choose a folder of your local page, the one kept by this browser.</p>
+    <div class="yourss-viewer-folders" data-viewer-folders></div>
+    <form class="yourss-add-form yourss-viewer-new" autocomplete="off">
+      <label class="yourss-search yourss-add-field">
+        <svg><use href="#i-folder-plus" /></svg>
+        <input name="name" type="text" required maxlength="32" placeholder="New folder" aria-label="Name of a new folder" />
+      </label>
+      <button type="submit" class="yourss-btn yourss-add-submit">Create and add</button>
+      <p class="yourss-add-error" role="alert" hidden></p>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

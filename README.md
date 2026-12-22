@@ -109,6 +109,12 @@ Click a thumbnail to play: the player takes the whole row, or the whole screen o
 
 With the *Mini player*, on by default in the settings: when you scroll away, the video keeps playing in a corner of the screen, without a gap, while you browse the rest of the page. Its card shows where it comes from, a click (or ↩) brings you back to it and 🎧 turns it into the listen player. Turned off, the player is closed as soon as its card leaves the screen. Opening another folder or channel closes it.
 
+### 🔗 Open a video someone sent you
+
+Paste the link of a Youtube video after `/watch?v=` and it plays in *YouRSS*, alone on its page, with its title and its channel. Under it, *Browse* opens the channel in a new tab, in a portable page holding only that channel, and *Add to my page* puts it in one of your folders.
+
+Links to shorts and lives work too. A bookmarklet, a keyword in Firefox or a shortcut of the share menu on iPhone make it one click: see [Open Youtube links in YouRSS](#-open-youtube-links-in-yourss).
+
 ### 📂 Channels and playlists, inside the page
 
 Click a channel in the sidebar to browse it without leaving your page: its recent videos, all its videos, its shorts, its streams and its playlists. A playlist opens the same way, with two tabs: Recent, what its feed holds, and All, every video of the list in its order; a playlist picked in a channel opens on All, under the header of the channel, with a button back to its playlists.
@@ -244,7 +250,7 @@ The administrator of an instance can turn this off, to only serve the pages of t
 
 - set `YOURSS_HOSTED_ONLY=true`, or `yourss.hostedOnly: true` in the Helm values
 - the home page then shows an error (`403`), channels can no longer be added, and the address of a *portable* page is refused
-- the hosted pages (`/u/<user>`) keep working
+- the hosted pages (`/u/<user>`) keep working, and so does `/watch`, without *Browse* nor *Add to my page*
 
 > Note: this does not make the instance private, the routes which feed the pages (`/htmx/...`) still answer for any channel.
 
@@ -259,8 +265,29 @@ The administrator of an instance can turn this off, to only serve the pages of t
 | `http://yourss.local/u/alice?f=fun` | one of its folders |
 | any of them, then `&c=UC…` or `&p=PL…` | a channel or a playlist, opened inside the folder |
 | any of them, then `?listen` or `&listen` | the same, in the *Listen* mode |
+| `http://yourss.local/watch?v=…` | a video, by its id or its Youtube link, with its channel to browse |
 
 > Note: replace `yourss.local` with the URL of your *YouRSS* instance.
+
+## 🔗 Open Youtube links in YouRSS
+
+`http://yourss.local/watch?v=` followed by the link of a Youtube video, or its id, plays it in *YouRSS*. `http://yourss.local/watch` alone has a field to paste a link, and these steps with the address of your instance. Three ways to get there without typing it:
+
+**A bookmarklet, on a computer.** Open the settings of *YouRSS* and drag *Open in YouRSS* to the bookmarks bar of your browser. On a Youtube video, a click on it opens the video in *YouRSS*. It holds the address of the instance it was dragged from.
+
+**A keyword, in Firefox.** For a link someone sent you:
+
+1. add a bookmark, *Bookmarks* › *Manage bookmarks*, then *Add bookmark* in the menu of a folder
+2. URL `http://yourss.local/watch?v=%s`, keyword `yt`
+3. type `yt` and the link in the address bar: Firefox puts the link in place of `%s`
+
+**A shortcut of the share menu, on iPhone and iPad.** In the *Shortcuts* app, create a shortcut named *YouRSS*:
+
+1. in its details, turn on *Show in Share Sheet*, and let it receive *URLs* and *Text*; *If there is no input*: *Get Clipboard*
+2. add the actions *URL Encode* (the *Shortcut Input*), *URL* `http://yourss.local/watch?v=` followed by the *URL Encoded Text*, then *Open URLs*
+3. in the Youtube app, Safari or Messages: *Share*, then *YouRSS* (in the Youtube app, behind *More*)
+
+The link must be encoded: a link shared by the Youtube app carries parameters of its own (`?si=…`).
 
 # 🛠️ Development
 

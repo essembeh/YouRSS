@@ -17,7 +17,7 @@ from .cache import (
     write_cached_channel,
     write_cached_feed,
 )
-from .model import ChannelDescription
+from .model import ChannelDescription, VideoEmbed
 from .schema import Feed
 from .scraping import (
     ChannelPage,
@@ -133,10 +133,14 @@ class YoutubeApi(RapidApi):
     @get("/oembed")
     async def _get_oembed(self, url: Annotated[str, Query()]) -> dict[str, Any]: ...  # type: ignore[empty-body]
 
+    async def get_video(self, video_id: str) -> VideoEmbed:
+        """Title, thumbnail and channel of a video; a 404 when it does not exist, a 401 when it is not embeddable."""
+        return VideoEmbed.model_validate(await self._get_oembed(f"{BASE_URL}/watch?v={video_id}"))
+
     async def get_video_channel(self, video_id: str) -> str:
         """Handle or id of the channel which published a video."""
-        embed = await self._get_oembed(f"{BASE_URL}/watch?v={video_id}")
-        out = parse_channel_reference(str(embed.get("author_url", "")))
+        embed = await self.get_video(video_id)
+        out = parse_channel_reference(embed.author_url)
         if out is None:
             raise ScrapingError(f"No channel in the oEmbed answer for video {video_id}: {embed!r}")
         return out

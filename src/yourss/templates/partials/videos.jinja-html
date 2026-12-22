@@ -10,7 +10,12 @@
     {% if video.duration_text %}<span class="yourss-card-count yourss-duration" title="Duration">{{ video.duration_text }}</span>{% endif %}
   </div>
   <div class="yourss-video-body">
-    {% if video.channel %}
+    {% if video.channel and viewer %}
+    {# The video of the viewer: its channel leads to its page on Youtube, the viewer offers to browse it #}
+    <a class="yourss-video-channel" href="{{ video.channel.home }}" target="_blank" rel="noopener" title="Its page on Youtube">
+      {{ avatar(video.channel, 40) }}<span>{{ video.channel.name }}{% if video.channel.handle %} <small>{{ video.channel.handle }}</small>{% endif %}</span>
+    </a>
+    {% elif video.channel %}
     <a class="yourss-video-channel" href="{{ link_prefix }}c={{ video.channel.channel_id }}" hx-get="/htmx/channel/{{ video.channel.channel_id }}"
       hx-target="#yourss-content" hx-sync="#yourss-content:replace" hx-push-url="{{ link_prefix }}c={{ video.channel.channel_id }}">
       {{ avatar(video.channel, 22) }}<span>{{ video.channel.name }}</span>

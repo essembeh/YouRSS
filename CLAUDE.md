@@ -30,6 +30,8 @@ Principles, in order of importance when they conflict:
    as a link or a QR code) is held by its address only, editing it makes another address. A *hosted* page
    (`/u/<user>`) is configured by the administrator, read only. What is shown has an address, the same way on all:
    the path or the fragment is the page, `?f=<folder>` its folder, `&c=<id>` a channel opened inside it.
+   The viewer (`/watch?v=<id or link>`, `docs/specs/video-viewer.md`) is none of them: one video, no sidebar, its channel
+   opened in a portable page of its own or added to the local page.
 
 Not goals: accounts, comments, searching videos, recommendations, downloads, relaying or storing
 media.

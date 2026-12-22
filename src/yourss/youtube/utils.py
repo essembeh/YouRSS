@@ -1,9 +1,12 @@
 import re
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlsplit
 
 # Ids are ASCII only; `\w` would also accept the letters of every alphabet
 CHANNEL_PATTERN = r"^UC[A-Za-z0-9_-]{22}$"
 PLAYLIST_PATTERN = r"^PL[A-Za-z0-9_-]{32}$"
+VIDEO_PATTERN = r"^[A-Za-z0-9_-]{11}$"
+# Where a link starts its video: "90", "90s", "1m30s", "1h2m3s"
+_START = re.compile(r"^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$")
 # A handle holds 3 to 30 letters (of any alphabet), digits, "_", "-" and "."
 USER_PATTERN = r"^@[\w.-]{3,30}$"
 # Address of a channel as copied from a browser: youtube.com/@name or youtube.com/channel/UC…
@@ -67,3 +70,22 @@ def parse_video_reference(text: str) -> str | None:
     """The id of the video named by an address typed by a visitor, ``None`` when it is not one."""
     match = _VIDEO_URL.match(text.strip())
     return match.group(1) if match is not None else None
+
+
+def is_video_id(text: str) -> bool:
+    return bool(re.fullmatch(VIDEO_PATTERN, text))
+
+
+def parse_start(text: str | None) -> int | None:
+    """The second a link starts its video at (`t=90`, `t=1m30s`), ``None`` when it does not say or not clearly."""
+    match = _START.match(text.strip()) if text else None
+    if match is None or not any(match.groups()):
+        return None
+    hours, minutes, seconds = (int(value or 0) for value in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def link_start(text: str) -> int | None:
+    """The start of a video link, read from its `t` parameter."""
+    values = parse_qs(urlsplit(text.strip()).query).get("t")
+    return parse_start(values[-1]) if values else None

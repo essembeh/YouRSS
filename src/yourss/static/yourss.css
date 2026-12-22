@@ -620,6 +620,10 @@ button.yourss-nav-item { width: 100%; border: 0; background: transparent; text-a
 .yourss-toggle-text { flex: 1; display: flex; flex-direction: column; text-align: left; }
 .yourss-toggle-text strong { color: var(--fg); font-weight: 600; }
 .yourss-toggle-text small { color: var(--fg-muted); font-size: .78rem; }
+/* Nothing to drag it to on a touch screen: the help of /watch tells phones how to share links */
+@media (hover: none) { .yourss-bookmarklet { display: none; } }
+.yourss-bookmarklet-btn { align-self: flex-start; gap: .45rem; cursor: grab; }
+.yourss-bookmarklet-btn svg { width: 16px; height: 16px; }
 .yourss-reset { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .yourss-reset-btn { justify-content: center; height: 40px; border-radius: 10px; background: transparent; color: var(--fg-muted); }
 .yourss-reset-btn:hover { border-color: var(--err-line); background: var(--err-bg); color: var(--fg); }
@@ -836,3 +840,48 @@ body:not([data-page-kind="portable"]) .yourss-portable-only { display: none !imp
 #yourss-export-url-box, #yourss-export-qr-box { display: flex; flex-direction: column; gap: .6rem; }
 .yourss-export-url-row { display: flex; gap: .5rem; }
 .yourss-export-url-row .yourss-btn { flex: none; height: 36px; }
+
+/* ---- viewer of a video (docs/specs/video-viewer.md): a player first, its title and its channel under it, no card ---- */
+.yourss-viewer { margin-bottom: 1.5rem; }
+.yourss-viewer-grid { grid-template-columns: minmax(0, 1fr); }
+.yourss-viewer .yourss-video { width: min(100%, calc(75vh * 16 / 9)); margin: 0 auto; overflow: visible; }
+.yourss-viewer .yourss-video, .yourss-viewer .yourss-video:hover, html[data-theme] .yourss-viewer .yourss-video:is(.is-playing, .is-focused) { background: none; border-color: transparent; box-shadow: none; outline: none; }
+.yourss-viewer .yourss-video .yourss-media, .yourss-viewer .yourss-video.is-expanded .yourss-media { width: 100%; border-radius: var(--radius); }
+.yourss-viewer .yourss-video.is-playing:not(.is-docked) .yourss-playing-bar { display: none; }
+/* Its title first and large, then its channel on the left and its commands on the right */
+.yourss-viewer .yourss-video-body, .yourss-viewer .yourss-video.is-expanded .yourss-video-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; padding: 1rem 0 0; background: none; }
+.yourss-viewer .yourss-video-title { grid-column: 1 / -1; order: -1; font-size: 1.45rem; font-weight: 700; line-height: 1.25; -webkit-line-clamp: unset; }
+.yourss-viewer .yourss-video-channel { gap: .65rem; font-size: 1rem; color: var(--fg); }
+.yourss-viewer .yourss-video-channel img { width: 40px; height: 40px; }
+.yourss-viewer .yourss-video-channel small { margin-left: .3rem; font-weight: 400; color: var(--fg-muted); }
+.yourss-viewer .yourss-video-meta { margin: 0; padding: 0; }
+.yourss-viewer .yourss-video-meta .yourss-icon-btn { opacity: 1; }
+.yourss-viewer-actions { display: flex; flex-wrap: wrap; gap: .6rem; width: min(100%, calc(75vh * 16 / 9)); margin: 1.25rem auto 0; }
+.yourss-viewer-actions .yourss-btn { gap: .5rem; }
+.yourss-viewer-actions svg { width: 18px; height: 18px; }
+/* No sidebar: the bar of phones on every screen, its menu and its filter gone */
+body[data-viewer] .yourss-app { flex-direction: column; }
+body[data-viewer] .yourss-topbar { display: flex; align-items: center; gap: .5rem; position: static; height: var(--topbar-h); padding: 0 1rem; background: var(--bg-side); border-bottom: 1px solid var(--line); }
+body[data-viewer] .yourss-topbar :is([data-action="menu"], .yourss-filter) { display: none; }
+body[data-viewer] .yourss-main { width: 100%; max-width: 1400px; margin: 0 auto; }
+/* Phones in the large density: the video keeps its frame, not a row */
+body.density-large .yourss-viewer .yourss-video:not(.is-expanded) { flex-direction: column; }
+body.density-large .yourss-viewer .yourss-video:not(.is-expanded) .yourss-media { flex: none; aspect-ratio: 16 / 9; }
+body.density-compact .yourss-viewer .yourss-video-channel { display: flex; }
+/* Phones: the video keeps its shape, its title and its commands stay on screen under it */
+@media (max-width: 559px) {
+  .yourss-viewer .yourss-video.is-expanded { min-height: 0; margin-inline: 0; }
+  .yourss-viewer .yourss-video.is-expanded .yourss-media { flex: none; aspect-ratio: 16 / 9; }
+  .yourss-viewer .yourss-video.is-expanded .yourss-media.is-portrait { width: min(100%, calc(70vh * 9 / 16)); margin: 0 auto; aspect-ratio: 9 / 16; }
+}
+.yourss-viewer-help { max-width: 760px; margin: 1rem auto; line-height: 1.55; }
+.yourss-viewer-help h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+.yourss-viewer-help h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+.yourss-viewer-help p, .yourss-viewer-help li { color: var(--fg-muted); }
+.yourss-viewer-help code { padding: .1rem .35rem; border-radius: 6px; background: var(--bg-elev); color: var(--fg); word-break: break-all; }
+.yourss-viewer-open { display: flex; gap: .5rem; }
+.yourss-viewer-open .yourss-search { flex: 1; margin: 0; }
+.yourss-viewer-folders { display: flex; flex-direction: column; gap: .4rem; }
+.yourss-viewer-folder { justify-content: space-between; height: 40px; border-radius: 10px; }
+.yourss-viewer-folder small { color: var(--fg-muted); }
+.yourss-viewer-folder:disabled { opacity: .55; cursor: default; }

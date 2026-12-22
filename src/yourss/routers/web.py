@@ -1,18 +1,26 @@
+import re
+import unicodedata
 from html import escape
 from typing import Annotated, Any
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
+from httpx import HTTPError, HTTPStatusError
 from loguru import logger
+from pydantic import ValidationError
 from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.status import (
     HTTP_303_SEE_OTHER,
+    HTTP_400_BAD_REQUEST,
     HTTP_401_UNAUTHORIZED,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
+    HTTP_422_UNPROCESSABLE_CONTENT,
+    HTTP_502_BAD_GATEWAY,
 )
 
-from ..async_utils import UserConfig, async_fetch, resolve_folders
+from ..async_utils import UserConfig, async_fetch, reason_of, resolve_folders
 from ..schema import User
 from ..security import (
     LOGIN_COOKIE,
@@ -23,7 +31,15 @@ from ..security import (
     verify_password,
 )
 from ..settings import current_config, static_folder
-from ..youtube import YoutubeApi
+from ..youtube import (
+    ChannelDescription,
+    ScrapingError,
+    VideoDescription,
+    YoutubeApi,
+    parse_channel_reference,
+    parse_video_reference,
+)
+from ..youtube.utils import is_video_id, link_start, parse_start
 from .jinja import error_page, is_htmx, template_page
 from .legacy import current_address
 from .schema import ChannelId
@@ -51,9 +67,78 @@ async def home(request: Request) -> HTMLResponse:
     )
 
 
-@router.get("/watch", response_class=RedirectResponse)
-async def watch(video: str = Query(alias="v", min_length=11, max_length=11)) -> RedirectResponse:
-    return RedirectResponse(f"https://www.youtube-nocookie.com/embed/{video}?autoplay=1")
+def channel_page_address(channel: ChannelDescription) -> str:
+    """A portable page named after the channel, holding it, opened on it (docs/specs/video-viewer.md §5)."""
+    # Its name as the page cleans a name (yourss-page.js): composed, no separator, at most 32 characters
+    cleaned = re.sub(r"[/\\;:,\x00-\x1f\x7f-\x9f]", " ", unicodedata.normalize("NFC", channel.name))
+    name = " ".join(cleaned.split())[:32].strip() or "Channel"
+    if name in (".", ".."):
+        name = "Channel"
+    # The page is named after the channel, its folder is the default one of a page
+    query = urlencode({"f": "Homepage", "c": channel.channel_id}, quote_via=quote)
+    return f"/?{query}#page={quote(name, safe='')};Homepage:{channel.channel_id}"
+
+
+@router.get("/watch", response_class=HTMLResponse, response_model=None)
+async def watch(
+    request: Request,
+    v: Annotated[str | None, Query(max_length=300)] = None,
+    t: Annotated[str | None, Query(max_length=20)] = None,
+) -> Response:
+    """The viewer of a video, `v` its id or a link redirected to its id (docs/specs/video-viewer.md §3)."""
+    text = (v or "").strip()
+    # No video, or the `%s` of a bookmark opened without its keyword: how to send links here
+    if text in ("", "%s"):
+        return template_page(
+            request,
+            "pages/watch-help.jinja-html",
+            title="Open a Youtube video",
+            watch_address=f"{request.base_url}watch?v=%s",
+            viewer=True,
+        )
+    if not is_video_id(text):
+        video_id = parse_video_reference(text)
+        if video_id is None:
+            message = "The viewer opens the address of a Youtube video, or the id of a video."
+            return error_page(request, HTTP_422_UNPROCESSABLE_CONTENT, "This is not a video", message, link="/")
+        start = link_start(text) or parse_start(t)
+        query = {"v": video_id} | ({"t": str(start)} if start else {})
+        return RedirectResponse(f"/watch?{urlencode(query)}", status_code=HTTP_303_SEE_OTHER)
+    api = YoutubeApi()
+    youtube_url = f"https://www.youtube.com/watch?v={text}"
+    try:
+        embed = await api.get_video(text)
+    except (HTTPError, ValidationError) as error:
+        status = error.response.status_code if isinstance(error, HTTPStatusError) else None
+        if status in (HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN):
+            message = "Its owner only lets it be played on Youtube."
+            return error_page(
+                request, HTTP_403_FORBIDDEN, "This video cannot be played here", message, link=youtube_url
+            )
+        if status in (HTTP_400_BAD_REQUEST, HTTP_404_NOT_FOUND):
+            message = "It does not exist, or it was removed or made private."
+            return error_page(request, HTTP_404_NOT_FOUND, "This video cannot be found", message, link="/")
+        logger.warning("No oEmbed answer for video {}: {}", text, error)
+        return error_page(request, HTTP_502_BAD_GATEWAY, "Youtube did not answer", f"{reason_of(error)}.", link="/")
+    channel = None
+    if (name := parse_channel_reference(embed.author_url)) is not None:
+        try:
+            channel = await api.get_channel(name)
+        except (HTTPError, ScrapingError, ValidationError) as error:
+            logger.warning("No channel {} for video {}: {}", name, text, error)
+    video = VideoDescription(video_id=text, title=embed.title, channel=channel)
+    return template_page(
+        request,
+        "pages/watch.jinja-html",
+        title=embed.title,
+        video=video,
+        videos=[video],
+        start=parse_start(t),
+        # No portable page on an instance of hosted pages only
+        channel_page=channel_page_address(channel) if channel and not current_config.hosted_only else None,
+        hosted_only=current_config.hosted_only,
+        viewer=True,
+    )
 
 
 def initial_svg(letter: str) -> str:

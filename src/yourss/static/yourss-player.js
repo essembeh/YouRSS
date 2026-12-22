@@ -52,7 +52,7 @@ function trackPlayback(playing, videoId) {
 const PLAYER_HOST = "https://www.youtube-nocookie.com"
 
 // YT.Player replaces its target node, so it is mounted on a disposable child of `host`.
-function createPlayer(YT, host, videoId, handlers) {
+function createPlayer(YT, host, videoId, start, handlers) {
   const mount = document.createElement("div")
   host.replaceChildren(mount)
   return new YT.Player(mount, {
@@ -61,7 +61,7 @@ function createPlayer(YT, host, videoId, handlers) {
     width: "100%",
     height: "100%",
     // Inline on iPhones: without it the video asks for the native full screen, which only a tap in the iframe allows
-    playerVars: { autoplay: 1, playsinline: 1 },
+    playerVars: { autoplay: 1, playsinline: 1, start },
     events: {
       onReady: (event) => handlers.onReady(event.target),
       // The id is read from the player: `loadVideoById` changes it under the same player
@@ -254,7 +254,8 @@ function onError() {
   }
 }
 
-export function play(videoId) {
+// `start`: the second to start at, from the address of the viewer (yourss-viewer.js)
+export function play(videoId, start = 0) {
   const video = videoById(videoId)
   if (!video || stage.videoId === videoId) {
     return
@@ -285,9 +286,9 @@ export function play(videoId) {
       return
     }
     if (!stage.player) {
-      stage.player = createPlayer(YT, $("#yourss-stage-player"), videoId, { onReady, onEnded, onState, onError })
+      stage.player = createPlayer(YT, $("#yourss-stage-player"), videoId, start, { onReady, onEnded, onState, onError })
     } else if (stage.ready) {
-      stage.player.loadVideoById(videoId)
+      stage.player.loadVideoById({ videoId, startSeconds: start })
     }
   })
 }

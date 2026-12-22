@@ -2,6 +2,7 @@ from pytest import mark
 
 from yourss.routers.schema import parse_subscriptions
 from yourss.youtube import parse_channel_reference, parse_playlist_reference, parse_video_reference
+from yourss.youtube.utils import is_video_id, link_start, parse_start
 
 CHANNEL_ID = "UCVooVnzQxPSTXTMzSi1s6uw"
 
@@ -71,3 +72,42 @@ def test_parse_subscriptions() -> None:
     assert parse_subscriptions("") == []
     for text in (",", f"{first},", "@JonnyGiger", f"{first},{second}" * 1000):
         assert parse_subscriptions(text) is None
+
+
+@mark.parametrize(
+    "text,expected",
+    [
+        ("90", 90),
+        ("90s", 90),
+        ("1m30s", 90),
+        ("1m30", 90),
+        ("1h2m3s", 3723),
+        ("2m", 120),
+        ("", None),
+        (None, None),
+        ("s", None),
+        ("-5", None),
+        ("1:30", None),
+    ],
+)
+def test_parse_start(text: str | None, expected: int | None) -> None:
+    assert parse_start(text) == expected
+
+
+@mark.parametrize(
+    "link,expected",
+    [
+        ("https://youtu.be/XeJJahGQZkk?t=42", 42),
+        ("https://www.youtube.com/watch?v=XeJJahGQZkk&t=1m2s&list=PLx", 62),
+        ("https://www.youtube.com/watch?v=XeJJahGQZkk", None),
+        ("youtu.be/XeJJahGQZkk?t=oops", None),
+    ],
+)
+def test_link_start(link: str, expected: int | None) -> None:
+    assert link_start(link) == expected
+
+
+def test_is_video_id() -> None:
+    assert is_video_id("XeJJahGQZkk") and is_video_id("a-b_c-d_e-f")
+    for text in ("XeJJahGQZk", "XeJJahGQZkkk", "XeJJahGQZk!", "https://youtu.be/XeJJahGQZkk", "XeJJahGQZké"):
+        assert not is_video_id(text)

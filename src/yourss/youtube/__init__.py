@@ -3,6 +3,7 @@ from .client import shared_client as shared_client
 from .model import ChannelDescription as ChannelDescription
 from .model import PlaylistDescription as PlaylistDescription
 from .model import VideoDescription as VideoDescription
+from .model import VideoEmbed as VideoEmbed
 from .schema import Feed as Feed
 from .scraping import PLAYLIST_TABS as PLAYLIST_TABS
 from .scraping import ChannelPage as ChannelPage
